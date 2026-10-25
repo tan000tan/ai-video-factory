@@ -1,0 +1,67 @@
+{
+  "config_version": 1,
+  "project": {
+    "name": "AI视频工厂",
+    "root": "D:\\AI视频工厂",
+    "projects_dir": "D:\\AI视频工厂\\projects",
+    "output_dir": "D:\\AI视频工厂\\output",
+    "logs_dir": "D:\\AI视频工厂\\logs",
+    "temp_dir": "D:\\AI视频工厂\\temp",
+    "models_dir": "D:\\AI视频工厂\\models"
+  },
+  "llm": {
+    "active_provider": "manual",
+    "providers": {
+      "manual": {
+        "enabled": true,
+        "protocol": "manual-json",
+        "description": "手动导入剧本或分镜 JSON，不调用任何 API"
+      },
+      "deepseek": {
+        "enabled": false,
+        "protocol": "<PROTOCOL_PLACEHOLDER>",
+        "api_base": "<DEEPSEEK_API_BASE_PLACEHOLDER>",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "model": "<MODEL_PLACEHOLDER>"
+      },
+      "qwen": {
+        "enabled": false,
+        "protocol": "<PROTOCOL_PLACEHOLDER>",
+        "api_base": "<QWEN_API_BASE_PLACEHOLDER>",
+        "api_key_env": "QWEN_API_KEY",
+        "model": "<MODEL_PLACEHOLDER>"
+      },
+      "zhipu": {
+        "enabled": false,
+        "protocol": "<PROTOCOL_PLACEHOLDER>",
+        "api_base": "<ZHIPU_API_BASE_PLACEHOLDER>",
+        "api_key_env": "ZHIPU_API_KEY",
+        "model": "<MODEL_PLACEHOLDER>"
+      },
+      "kimi": {
+        "enabled": false,
+        "protocol": "<PROTOCOL_PLACEHOLDER>",
+        "api_base": "<KIMI_API_BASE_PLACEHOLDER>",
+        "api_key_env": "KIMI_API_KEY",
+        "model": "<MODEL_PLACEHOLDER>"
+      }
+    }
+  },
+  "video": {
+    "backend": "comfyui",
+    "enabled": false,
+    "api_base": "http://127.0.0.1:<PORT_PLACEHOLDER>",
+    "default_aspect_ratio": "16:9",
+    "default_resolution": "1280x720",
+    "max_duration_seconds": 10
+  },
+  "logging": {
+    "level": "INFO",
+    "file": "logs/app.log"
+  },
+  "safety": {
+    "allow_network": false,
+    "allow_paid_api": false,
+    "require_human_review": true
+  }
+}

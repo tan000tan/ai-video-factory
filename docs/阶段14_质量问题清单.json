@@ -1,0 +1,77 @@
+{
+  "stage": 14,
+  "generated_at": "2026-10-24T15:25:00+08:00",
+  "final_file": "D:\\AI视频工厂\\output\\stage13_trial_20261024_1500_out\\final.mp4",
+  "sha256": "2832CCAC35B8767771CA2817EB28B780ABDDABE4837FFCDBA743E8594E139EA8",
+  "bytes": 6414860,
+  "video": {
+    "codec": "h264",
+    "width": 640,
+    "height": 368,
+    "fps": 16,
+    "frames": 247,
+    "duration": 15.4375,
+    "first_pts": 0.0,
+    "max_frame_delta": 0.0625,
+    "bad_frame_intervals": 0
+  },
+  "audio": {
+    "codec": "aac",
+    "sample_rate": 44100,
+    "channels": 1,
+    "channel_layout": "mono",
+    "duration": 15.487710,
+    "rms": 0.06011820356553909,
+    "peak": 0.9445337653160095
+  },
+  "subtitles": {
+    "cues": 9,
+    "last_end": 14.906,
+    "overlap": false,
+    "out_of_range": false
+  },
+  "issues": [
+    {
+      "id": "Q14-01",
+      "severity": "high",
+      "status": "MANUAL REVIEW",
+      "finding": "画面是否真的呈现旅人、雾林、清晨、金色阳光、溪边、薄雾，尚未人工观看确认。",
+      "evidence": "只做了文件、时间轴、字幕和抽帧检查；没有逐帧/整片人工判读。"
+    },
+    {
+      "id": "Q14-02",
+      "severity": "low",
+      "status": "FAIL",
+      "finding": "阶段 13 报告把音频写成双声道，实际为 mono。",
+      "evidence": "ffprobe: channels=1, channel_layout=mono。"
+    },
+    {
+      "id": "Q14-03",
+      "severity": "medium",
+      "status": "PARTIAL",
+      "finding": "shot02 的 prompt 表达“停在溪边、蹲下”，但没有明确“捧起清水”的动作。",
+      "evidence": "prompt: A lone traveler stops and crouches by a stream, water, wide establishing shot...；narration: 俯身捧起清水。"
+    },
+    {
+      "id": "Q14-04",
+      "severity": "high",
+      "status": "MANUAL REVIEW",
+      "finding": "旁白自然度、断句、音量和听感未人工确认。",
+      "evidence": "未播放音频，只检查了音频流、时长、RMS 和峰值。"
+    },
+    {
+      "id": "Q14-05",
+      "severity": "medium",
+      "status": "MANUAL REVIEW",
+      "finding": "三个镜头之间的动作衔接和故事连贯性未人工确认。",
+      "evidence": "静态 prompt 覆盖不等于画面连贯。"
+    }
+  ],
+  "keyframes": [
+    "D:\\AI视频工厂\\temp\\stage14_review_20261024_1521\\frames\\frame_1_3.5.png",
+    "D:\\AI视频工厂\\temp\\stage14_review_20261024_1521\\frames\\frame_2_8.8.png",
+    "D:\\AI视频工厂\\temp\\stage14_review_20261024_1521\\frames\\frame_3_13.0.png",
+    "D:\\AI视频工厂\\temp\\stage14_review_20261024_1521\\frames\\frame_4_7.0.png",
+    "D:\\AI视频工厂\\temp\\stage14_review_20261024_1521\\frames\\frame_5_10.6.png"
+  ]
+}

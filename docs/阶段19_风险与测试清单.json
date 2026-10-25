@@ -1,0 +1,77 @@
+{
+  "stage": 19,
+  "date": "2026-10-24",
+  "scope": "cache, resume, failure handling",
+  "verified": [
+    {
+      "item": "cache key covers generation parameters",
+      "status": "PASS",
+      "evidence": "video_factory.py:547 shot_cache_key includes prompt, negative_prompt, resolution, fps, seed, num_frames, steps, cfg, sampler, scheduler, shift, models"
+    },
+    {
+      "item": "new tagged clip requires key and frame count match",
+      "status": "PASS",
+      "evidence": "video_factory.py:1307-1322"
+    },
+    {
+      "item": "legacy untagged clip reuse",
+      "status": "PARTIAL",
+      "evidence": "video_factory.py:1304-1312; legacy files skip key comparison"
+    },
+    {
+      "item": "resume refuses incomplete final",
+      "status": "PASS",
+      "evidence": "video_factory.py:1352-1368"
+    },
+    {
+      "item": "resume already_complete checks final hash and SRT",
+      "status": "PASS",
+      "evidence": "video_factory.py:1358-1365"
+    },
+    {
+      "item": "resume compares current project to prior manifest",
+      "status": "FAIL",
+      "evidence": "video_factory.py:1352-1365 does not compare project hash"
+    },
+    {
+      "item": "TTS repeated on resume",
+      "status": "KNOWN",
+      "evidence": "video_factory.py:1386 prepare_project_audio called before cache lookup"
+    }
+  ],
+  "not_run": [
+    "ComfyUI process killed or port conflict",
+    "disk full during generation",
+    "subtitle write failure",
+    "permission denied",
+    "power loss or reboot",
+    "real generation interrupted"
+  ],
+  "risks": [
+    {
+      "id": "R19-01",
+      "level": "medium",
+      "title": "legacy clip without cache key may be reused with different prompt/settings",
+      "recommendation": "reject legacy reuse by default or require explicit flag"
+    },
+    {
+      "id": "R19-02",
+      "level": "low",
+      "title": "resume repeats TTS",
+      "recommendation": "cache WAV by text/voice/rate/format"
+    },
+    {
+      "id": "R19-03",
+      "level": "medium",
+      "title": "already_complete does not compare project",
+      "recommendation": "include project hash and warn on mismatch"
+    },
+    {
+      "id": "R19-04",
+      "level": "high",
+      "title": "disk exhaustion not tested",
+      "recommendation": "preflight free-space estimate"
+    }
+  ],
+  "code_changes_this_round": []
+}
