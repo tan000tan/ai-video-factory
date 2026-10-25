@@ -94,3 +94,13 @@ D:\AI视频工厂\tools\ComfyUI_windows_portable\python_embeded\python.exe -B `
 ## 下一步
 
 阶段 1–7 已完成。可选增强包括 LLM 剧本/分镜接入、人工听音与播放器兼容性验收、更高分辨率/更多镜头测试、Wan2.2 或自定义节点评估。详见 [全阶段验收报告](docs/全阶段验收报告.md) 和 [运行指南](docs/运行指南.md)。
+
+## 仓库说明（GitHub 版）
+
+本仓库是从本机工作副本导出的**代码与文档子集**，用于公开分享流水线实现与验收记录：
+
+- 保留：`scripts/`（`video_factory.py` 等流水线）、`config/`（`settings.example.json` 与提示词模板）、`docs/`（各阶段报告与验收证据）、`tests/`、`samples/`（3 个 `project.json` 任务定义示例）。
+- 未入库：`models/`（Wan2.1 权重）、`tools/`（ComfyUI 与 FFmpeg 便携版）、`output/`、`temp/`、`logs/`、`backups/`、运行期 `projects/` 产物目录，以及本地 `config/settings.json`。
+- 因此本仓库**不能直接开跑**：需自备模型与工具目录，并按 `docs/运行指南.md` 放置到对应位置。
+
+`docs/` 中的报告包含本机绝对路径与阶段验收数据，属于原始记录，未做路径改写。

@@ -1,4 +1,27 @@
+# 运行时与大体积产物（不入库）
 models/
 tools/
+output/
 temp/
+backups/
+logs/
+projects/
 __pycache__/
+*.pyc
+*.pyo
+
+# 本地配置：只提交 settings.example.json
+config/settings.json
+config/settings.local.json
+
+# 媒体产物
+*.mp4
+*.wav
+*.mp3
+*.srt.generated
+
+# 编辑器/系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
