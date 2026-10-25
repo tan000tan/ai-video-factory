@@ -1,0 +1,32 @@
+{
+  "shot_id": "shot01",
+  "source": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\clips\\shot_shot01_12345_00001_.mp4",
+  "source_duration": 2.0625,
+  "mp4": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\shots\\shot_shot01\\shot_with_voice_subs.mp4",
+  "mp4_bytes": 217844,
+  "mp4_sha256": "c7e4eaa55cdb2442eaa1e0d7ca5136961aeff2ddafe1a3dd7984750ee6b2422f",
+  "srt": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\shots\\shot_shot01\\shot.srt",
+  "wav": "D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot01\\voice.wav",
+  "wav_bytes": 210514,
+  "audio_duration": 2.3862585034013604,
+  "output_duration": 2.693514739229025,
+  "target_frames": 43,
+  "output_frames": 43,
+  "audio_samples": 118784,
+  "audio_rms": 0.04872885266966236,
+  "audio_peak": 0.7616187334060669,
+  "cues": [
+    {
+      "start": 0.08,
+      "end": 1.1931292517006802,
+      "text": "雾林深处"
+    },
+    {
+      "start": 1.1931292517006802,
+      "end": 2.3062585034013603,
+      "text": "微光引路"
+    }
+  ],
+  "preview": "D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot01\\preview.png",
+  "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot01\\voice.wav|210514|Microsoft Huihui Desktop"
+}

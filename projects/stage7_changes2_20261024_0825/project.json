@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "project_id": "stage7_changes2_20261024_0825",
+  "title": "地点动作长旁白测试2",
+  "resolution": [
+    640,
+    368
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A fisherman walks in a harbor, a lighthouse, wide establishing shot, soft natural light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "渔夫清早离开港口，沿着湿滑的堤岸走向灯塔。",
+      "subtitle": "渔夫清早离开港口，沿着湿滑的堤岸走向灯塔。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    },
+    {
+      "id": "shot02",
+      "prompt": "A fisherman stops by the sea in mist, a distant lighthouse, a door, wide shot, soft diffused misty light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "海雾越来越厚。他在灯塔门口停下，听见远处的钟声。",
+      "subtitle": "海雾越来越厚。他在灯塔门口停下，听见远处的钟声。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12346,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

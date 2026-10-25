@@ -1,0 +1,41 @@
+{
+  "shot_id": "shot02",
+  "source": "D:\\AI视频工厂\\output\\stage26_fix4b_multishot_20261024_2111_out\\clips\\shot_shot02_12346_65f_a0a4a740114b_00001_.mp4",
+  "source_duration": 4.0625,
+  "mp4": "D:\\AI视频工厂\\output\\stage26_fix4b_multishot_20261024_2111_out\\shots\\shot_shot02\\shot_with_voice_subs.mp4",
+  "mp4_bytes": 1139402,
+  "mp4_sha256": "97204c1f538fb4fe730b5d417e65b7cc4b5906d5ebc8552fc6a2874e4a1bf496",
+  "srt": "D:\\AI视频工厂\\output\\stage26_fix4b_multishot_20261024_2111_out\\shots\\shot_shot02\\shot.srt",
+  "wav": "D:\\AI视频工厂\\temp\\stage26_fix4b_multishot_20261024_2111_tmp\\audio\\shot_shot02\\voice.wav",
+  "wav_bytes": 331176,
+  "requested_num_frames": 33,
+  "effective_num_frames": 65,
+  "audio_duration": 3.754308390022676,
+  "tail_padding": 0.25,
+  "fps": 16,
+  "target_duration": 4.0625,
+  "target_frames": 65,
+  "source_frames": 65,
+  "output_duration": 4.0625,
+  "container_duration": 4.063492063492063,
+  "output_frames": 65,
+  "audio_samples": 179200,
+  "audio_rms": 0.06614496506319484,
+  "audio_peak": 0.7129268050193787,
+  "wav_reused": true,
+  "freeze_policy": "reject_source_shortage",
+  "cues": [
+    {
+      "start": 0.08,
+      "end": 1.5177233560090704,
+      "text": "随后他站起身"
+    },
+    {
+      "start": 1.5177233560090704,
+      "end": 3.674308390022676,
+      "text": "走进薄雾弥漫的森林"
+    }
+  ],
+  "preview": "D:\\AI视频工厂\\temp\\stage26_fix4b_multishot_20261024_2111_tmp\\shot_shot02\\preview.png",
+  "tts_stdout": "TTS_OK|D:\\AI��Ƶ����\\temp\\stage26_fix4b_multishot_20261024_2111_tmp\\audio\\shot_shot02\\voice.wav|331176|Microsoft Huihui Desktop"
+}

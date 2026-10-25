@@ -1,0 +1,32 @@
+{
+  "shot_id": "shot02",
+  "source": "D:\\AI视频工厂\\output\\stage7_resume_missing_test_20261020_1235\\clips\\shot_shot02_12346_00001_.mp4",
+  "source_duration": 2.0625,
+  "mp4": "D:\\AI视频工厂\\output\\stage7_resume_missing_test_20261020_1235\\shots_resume_20261020_123049\\shot_shot02\\shot_with_voice_subs.mp4",
+  "mp4_bytes": 309523,
+  "mp4_sha256": "8f4fa567b4caef257bc88884e7f58b8b2b4b4dda7d880a13fedf5807cd975c50",
+  "srt": "D:\\AI视频工厂\\output\\stage7_resume_missing_test_20261020_1235\\shots_resume_20261020_123049\\shot_shot02\\shot.srt",
+  "wav": "D:\\AI视频工厂\\temp\\stage7_resume_missing_test_20261020_1235\\shot_shot02\\voice.wav",
+  "wav_bytes": 222938,
+  "audio_duration": 2.5271201814058957,
+  "output_duration": 2.8328344671201813,
+  "target_frames": 45,
+  "output_frames": 45,
+  "audio_samples": 124928,
+  "audio_rms": 0.05941561883033407,
+  "audio_peak": 0.7882676124572754,
+  "cues": [
+    {
+      "start": 0.08,
+      "end": 1.2635600907029478,
+      "text": "穿过湿叶"
+    },
+    {
+      "start": 1.2635600907029478,
+      "end": 2.4471201814058956,
+      "text": "灯火在前"
+    }
+  ],
+  "preview": "D:\\AI视频工厂\\temp\\stage7_resume_missing_test_20261020_1235\\shot_shot02\\preview.png",
+  "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage7_resume_missing_test_20261020_1235\\shot_shot02\\voice.wav|222938|Microsoft Huihui Desktop"
+}

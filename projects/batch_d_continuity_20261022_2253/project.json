@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "project_id": "batch_d_continuity_20261022_2253",
+  "title": "Case D Continuity",
+  "resolution": [
+    640,
+    368
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A young woman stops and looks out by a window in the rain, raindrops, wide establishing shot, cool diffused rainy light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "女孩走到窗边，停下脚步，望向窗外的雨滴。",
+      "subtitle": "女孩走到窗边，停下脚步，望向窗外的雨滴。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

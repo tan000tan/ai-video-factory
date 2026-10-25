@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "project_id": "stage26_fix5_quality_20261025_1356",
+  "title": "阶段26画质-材质光影景深",
+  "resolution": [
+    832,
+    480
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A lone traveler in a worn cloak crouches at the edge of a clear forest stream, scoops clear water with both hands cupped together and holds the water in front of his chest, medium shot, early morning sunlight filtering through the trees, worn fabric with visible weave and natural folds, clear flowing water with natural reflections, shallow depth of field, softly blurred background, photorealistic live-action film, cinematic film still, realistic skin texture",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, extra fingers, deformed hands, flickering, watermark, text, cartoon, anime, illustration, painting, 3d render, oversaturated, oversharpened, plastic skin",
+      "narration": "旅人停在溪边，俯身捧起清水。",
+      "subtitle": "旅人停在溪边，俯身捧起清水。",
+      "num_frames": 33,
+      "steps": 30,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

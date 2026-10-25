@@ -1,0 +1,619 @@
+# AI 视频工厂使用说明
+
+本文是 `D:\AI视频工厂` 的本地使用手册，适用于当前已部署的 **ComfyUI 0.42.1 + Wan2.1 1.3B + FFmpeg 9.0.2 + Windows SAPI** 工具链。
+
+当前流程是“手动准备项目 JSON → 本地批量生成镜头 → 自动配音和字幕 → 合成 MP4”。它不调用云端 LLM、不调用视频 API、不自动下载模型，也不依赖 ComfyUI 网页手工操作。
+
+> 先看结论：最短流程在[第 6 节](#6-最短操作流程)。首次使用建议按第 1～5 节完整走一遍。
+
+---
+
+## 1. 当前工具链与固定路径
+
+### 1.1 主入口
+
+| 用途 | 路径 |
+|---|---|
+| 主生产脚本 | `D:\AI视频工厂\scripts\video_factory.py` |
+| Python 解释器（项目自带） | `D:\AI视频工厂\tools\ComfyUI_windows_portable\python_embeded\python.exe` |
+| ComfyUI 主程序 | `D:\AI视频工厂\tools\ComfyUI_windows_portable\ComfyUI\main.py` |
+| FFmpeg | `D:\AI视频工厂\tools\ffmpeg\ffmpeg-9.0.2-essentials_build\bin\ffmpeg.exe` |
+| FFprobe | `D:\AI视频工厂\tools\ffmpeg\ffmpeg-9.0.2-essentials_build\bin\ffprobe.exe` |
+| 中文字幕字体 | `C:\Windows\Fonts\msyhbd.ttc`（微软雅黑粗体） |
+| 项目目录 | `D:\AI视频工厂\projects\` |
+| 输出目录 | `D:\AI视频工厂\output\` |
+| 临时目录 | `D:\AI视频工厂\temp\` |
+| 日志与报告 | `D:\AI视频工厂\docs\`、`D:\AI视频工厂\logs\` |
+
+**不要**把 `python`、`ffmpeg` 加到系统 PATH，也不要依赖系统 Python。所有命令都使用上面的绝对路径。
+
+### 1.2 模型文件
+
+当前只支持以下三件套，路径和文件名不要改：
+
+| 类型 | 路径 | 大小（约） |
+|---|---|---|
+| 扩散模型 | `D:\AI视频工厂\models\diffusion_models\wan2.1_t2v_1.3B_fp16.safetensors` | 2.84 GB |
+| 文本编码器 | `D:\AI视频工厂\models\text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors` | 6.74 GB |
+| VAE | `D:\AI视频工厂\models\vae\wan_2.1_vae.safetensors` | 0.25 GB |
+
+这些文件已经通过 `extra_model_paths.yaml` 映射给 ComfyUI。`doctor` 会检查它们是否存在，但不会加载模型，也不会启动生成。
+
+### 1.3 辅助脚本
+
+| 脚本 | 用途 | 是否属于主流程 |
+|---|---|---|
+| `scripts\video_factory.py` | 多镜头生成、配音、字幕、合成 | 是，主入口 |
+| `scripts\stage5_synthesize.ps1` | SAPI 中文配音 | 是，由主流程内部调用 |
+| `scripts\stage5_build.py` | 给单个已有视频加配音/字幕 | 否，单镜头后期工具 |
+| `scripts\check_environment.py` | 早期环境检查、生成/核对报告 | 否，诊断工具 |
+
+当前 `run`/`resume` 只读取项目内的 `project.json`；`config\settings.example.json` 是早期配置样例，不参与当前主流程。不要误以为改了它就会改变生成参数。
+
+### 1.4 实际调用关系
+
+- `video_factory.py` 是唯一的多镜头主入口。
+- `video_factory.py` 内部的 `run` 会：
+  1. 读取并规范化 `project.json`；
+  2. 启动项目自带的 ComfyUI（`--offline`，只监听本机回环地址）；
+  3. 逐个镜头提交工作流、等待完成、取回视频；
+  4. 对每个镜头调用 `stage5_synthesize.ps1` 生成中文配音；
+  5. 烧录字幕并合成单镜头 MP4；
+  6. 拼接所有镜头，输出 `final.mp4`、`final.srt`、`manifest.json` 和 `final_result.json`。
+- `stage5_build.py` 是**单镜头后期/兼容脚本**，不是多镜头主流程；只有需要单独给一个已有视频加配音和字幕时才使用。
+- `stage5_synthesize.ps1` 是内部 SAPI 配音脚本，通常由主流程调用，不需要手工执行。
+- ComfyUI 工作流不是单独的网页 JSON 文件，而是在 `video_factory.py` 中构建的。当前流程不需要安装自定义节点。
+- 脚本会在 `8188–8209` 中寻找空闲端口启动自己的 ComfyUI 实例，并在结束后关闭它启动的进程；实际端口以本次运行的 `temp\comfyui.*.log` 和 `run_log.jsonl` 为准。如果本机已有 ComfyUI 在运行，建议先关闭，避免重复占用显存。
+
+> 现有 `docs\运行指南.md` 中“固定 8188 端口”的表述与当前代码不一致；以本文和运行日志为准。
+
+---
+
+## 2. 准备文案与分镜
+
+### 2.1 先写“文学脚本”
+
+在项目目录里新建 `script.md`，写清楚：
+
+- 故事背景；
+- 人物设定（外观、服装、年龄、固定特征）；
+- 剧情发展；
+- 冲突与反转；
+- 结局；
+- 希望拆成几个镜头（8GB 显存建议 2～4 个镜头，单镜头 2～3 秒）。
+
+`script.md` 是给人看的创作稿，**当前工具不会自动解析它**。真正驱动生成的是 `project.json`，所以下一步必须把每个镜头写成 JSON。
+
+### 2.2 拆分镜头
+
+建议每个镜头只表达一个动作或一个视觉重点。不要把“人物走路、推门、回头、说话”全部塞进一个 2 秒镜头。
+
+每个镜头至少准备：
+
+- 英文画面提示词（`prompt`）；
+- 英文负面提示词（`negative_prompt`）；
+- 中文旁白（`narration`）；
+- 中文短字幕（`subtitle`）；
+- 帧数、步数、种子等参数。
+
+提示词写法建议：
+
+- 用英文，按“主体 + 动作 + 环境 + 光线 + 镜头 + 风格”的顺序；
+- 人物外观在每个镜头重复关键特征，减少镜头间不一致；
+- 负面词至少包含：`blurry, low quality, distorted, extra limbs, flickering, watermark, text`；
+- 不要在画面提示词里写中文字幕；字幕由后期烧录。
+
+`config\prompts\剧情拆分模板.md` 和 `config\prompts\分镜生成模板.md` 是格式参考，不会自动调用 LLM。
+
+---
+
+## 3. 创建项目
+
+### 3.1 建目录
+
+在 `D:\AI视频工厂\projects\` 下新建一个项目目录，例如：
+
+```text
+D:\AI视频工厂\projects\my_first_film\
+├─ script.md
+└─ project.json
+```
+
+`project_id` 建议使用英文、数字、下划线或短横线，例如 `my_first_film`。项目目录名可以和 `project_id` 相同，便于查找。
+
+### 3.2 写 `project.json`
+
+下面是一个**可运行的单镜头模板**。复制后按需修改；JSON 必须使用 UTF-8 编码，不要带 BOM。
+
+```json
+{
+  "schema_version": 1,
+  "project_id": "my_first_film",
+  "title": "我的第一部 AI 短片",
+  "resolution": [640, 368],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A lone traveler in a dark blue raincoat walks slowly through a quiet misty forest at dawn, cinematic tracking shot, soft volumetric light, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "雾林深处，微光引路。",
+      "subtitle": "雾林深处，微光引路。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}
+```
+
+多镜头时，在 `shots` 数组里继续增加对象，`id` 不要重复，`seed` 建议每个镜头不同。
+
+### 3.3 字段说明与限制
+
+| 字段 | 说明 | 建议/限制 |
+|---|---|---|
+| `schema_version` | 配置版本 | 固定为 `1` |
+| `project_id` | 项目标识 | 仅字母、数字、`_`、`-`，1～64 字符 |
+| `title` | 项目标题 | 可中文 |
+| `resolution` | 输出分辨率 `[宽, 高]` | 宽高都必须是 16 的倍数；8GB 建议 `640×368`，不要一上来用 1280×720 |
+| `fps` | 帧率 | 1～60；当前演示用 16 |
+| `voice` | SAPI 配音音色 | 当前可用 `Microsoft Huihui Desktop`；其他名称会直接报错，不会静默回退 |
+| `speech_rate` | 语速 | 当前演示用 `2`；越大越快 |
+| `subtitle_font` | 字幕字体文件 | 必须是存在的 `.ttf/.ttc`；推荐 `C:\Windows\Fonts\msyhbd.ttc` |
+| `shots[].id` | 镜头 ID | 项目内唯一，建议 `shot01`、`shot02` |
+| `shots[].prompt` | 英文画面提示词 | 必填，非空 |
+| `shots[].negative_prompt` | 英文负面提示词 | 必填，非空 |
+| `shots[].narration` | 中文旁白 | 必填；会交给 SAPI 朗读 |
+| `shots[].subtitle` | 中文字幕 | 必填；会烧录到画面 |
+| `shots[].num_frames` | 请求生成帧数 | 必须是 `4n+1`，范围 9～161；实际帧数会按旁白时长自动提高，见下方说明 |
+| `shots[].steps` | 采样步数 | 1～60；8GB 建议 20～24 |
+| `shots[].cfg` | 提示词引导强度 | 0～30；演示用 6.0 |
+| `shots[].seed` | 随机种子 | 0～4294967295；同种子便于对比 |
+| `shots[].sampler` | 采样器 | 当前用 `uni_pc` |
+| `shots[].scheduler` | 调度器 | 当前用 `simple` |
+| `shots[].shift` | ModelSamplingSD3 偏移 | 当前用 8.0 |
+| `shots[].tail_padding` | 镜头尾部留白（秒） | 0～3；演示用 0.25，用于旁白收尾 |
+
+**自动帧数（重要）**：`num_frames` 只是请求值，不是最终生成值。`run`/`resume` 会先为每个镜头合成旁白 WAV，读取采样数与采样率，按：
+
+```text
+required_duration = audio_duration + tail_padding
+target_frames = ceil(required_duration × fps)
+effective_num_frames = 不小于 target_frames 的最小 4n+1 合法值
+```
+
+计算每个镜头自己的帧数，不会把所有镜头统一改成同一个值。示例（16fps、余量 0.25 秒）：
+
+- 7.55195 秒旁白 → 125 帧；
+- 7.5 秒旁白 → 125 帧；
+- 2 秒旁白 → 37 帧。
+
+同一个镜头的 WAV 只合成一次，计算时长和后续合成复用同一文件。`manifest.json` 同时记录 `requested_num_frames` 和 `effective_num_frames`。如果旁白过长导致有效帧数超过 161，程序会在启动 ComfyUI 前报错，不会截断旁白，也不会静默降低时长要求；应改用多镜头拆分或缩短旁白。
+
+**不要**在 JSON 里写 API Key、密码、令牌或云端地址。当前流程不需要这些字段。
+
+---
+
+## 4. 配置分镜的实用规则（8GB 显存）
+
+当前机器是 RTX 5060 Laptop 8GB 显存、约 16GB 内存。以下参数是已经验证过的保守起点：
+
+- 分辨率：`640×368`；
+- 帧数：请求 `33`（16fps，约 2.06 秒）；实际会按旁白自动提高，短旁白通常仍为 33，长旁白可能到 125 或更高；
+- 步数：`20`；
+- 镜头数：先做 2 个，确认流程后再增加；
+- 同时只跑一个 ComfyUI 实例；
+- 不要在生成时打开大型游戏、浏览器视频或其它占显存的程序。
+
+如果出现显存不足（OOM）或生成极慢：
+
+1. 先把分辨率降到 `480×272`；
+2. 再把 `num_frames` 降到 `25` 或 `17`；
+3. 把 `steps` 降到 `16～18`；
+4. 减少镜头数量；
+5. 不要通过换更大模型来解决 8GB 的限制。
+
+镜头一致性建议：
+
+- 同一人物的服装、发型、年龄、体型在每个 `prompt` 中重复；
+- 同一场景固定光线方向、色调、天气；
+- 相邻镜头使用相近的镜头语言（景别/运镜不要跳得太远）；
+- 先固定 `seed` 做参数对比，再换 `seed` 找更好的画面；
+- 字幕和旁白要短：一个 2 秒镜头通常只放一句 6～12 字的中文。
+
+---
+
+## 5. 启动前检查
+
+打开 PowerShell。下面的命令使用绝对路径，因此可以在任意工作目录执行；建议先进入项目根目录，便于查看相对路径的文件：
+
+```powershell
+Set-Location 'D:\AI视频工厂'
+```
+
+然后设置两个变量（路径按你的项目修改）：
+
+```powershell
+$py = 'D:\AI视频工厂\tools\ComfyUI_windows_portable\python_embeded\python.exe'
+$project = 'D:\AI视频工厂\projects\my_first_film\project.json'
+```
+
+### 5.1 校验项目 JSON
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' validate --project $project
+```
+
+成功时退出码为 `0`，并打印规范化后的项目 JSON。若失败，按报错修改 `project.json`，不要直接运行生成。
+
+### 5.2 检查运行环境
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' doctor --project $project
+```
+
+重点看：
+
+- `python_exists`、`comfy_exists`、`sapi_exists`、`font_exists` 是否为 `true`；
+- `ffmpeg_version` 是否为 `9.0.2`；
+- `models` 下三个文件是否都为 `true`；
+- `disk_free_bytes` 是否足够（建议至少保留 20GB）。
+
+`doctor` 只检查文件和环境，不会启动 ComfyUI、不会生成视频、不会联网。
+
+### 5.3 查看命令帮助
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' --help
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' run --help
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' resume --help
+```
+
+当前真实参数只有：
+
+```text
+run    --project --out-dir --temp-dir [--timeout]
+resume --project --out-dir --temp-dir [--timeout]
+```
+
+`--timeout` 是单次等待的上限（秒），默认 600；首次运行或机器较慢时可用 `900`。
+
+---
+
+## 6. 最短操作流程
+
+在项目 JSON 已经写好、`validate` 已经通过的前提下，从启动到得到 MP4 只需要三步。
+
+### 第一步：设置变量
+
+```powershell
+$py = 'D:\AI视频工厂\tools\ComfyUI_windows_portable\python_embeded\python.exe'
+$project = 'D:\AI视频工厂\projects\my_first_film\project.json'
+$stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+$out = "D:\AI视频工厂\output\my_first_film_$stamp"
+$temp = "D:\AI视频工厂\temp\my_first_film_$stamp"
+```
+
+`$out` 和 `$temp` 必须是**尚不存在**的新目录；脚本会创建它们。不要预先创建空目录，也不要用已经放有文件的目录。
+
+### 第二步：校验（推荐，几秒钟）
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' validate --project $project
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' doctor --project $project
+```
+
+两条命令都退出码 `0` 再继续。
+
+### 第三步：生成
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' run `
+  --project $project `
+  --out-dir $out `
+  --temp-dir $temp `
+  --timeout 900
+```
+
+运行期间不要关闭 PowerShell，也不要手动启动第二个 ComfyUI。脚本会自动：
+
+1. 启动本地 ComfyUI；
+2. 逐镜头生成无声视频；
+3. 调用 SAPI 生成旁白；
+4. 烧录字幕；
+5. 拼接并输出最终 MP4；
+6. 关闭自己启动的 ComfyUI。
+
+完成后，最终文件是：
+
+```text
+$out\final.mp4
+$out\final.srt
+$out\manifest.json
+$out\final_result.json
+```
+
+### 如果中途失败：使用 resume
+
+`resume` 只用于**同一个项目、同一个输出目录**，不会重新生成已经完成的镜头：
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' resume `
+  --project $project `
+  --out-dir $out `
+  --temp-dir $temp `
+  --timeout 900
+```
+
+`resume` 要求 `$out` 已存在且包含可恢复的清单；如果输出目录是新的，请改用 `run`。不要为了“重来”而删除已有输出，除非你确认不再需要。
+
+---
+
+## 7. 输出目录与文件说明
+
+一次成功运行大致产生：
+
+```text
+output\<run_id>\
+├─ final.mp4                    # 最终成片（H.264 + AAC）
+├─ final.srt                    # 最终字幕（外挂）
+├─ manifest.json                # 运行清单：项目、镜头、文件、哈希
+├─ final_result.json            # 最终结果摘要
+├─ clips\                       # 每个镜头的 ComfyUI 原始输出
+│  └─ shot_shot01_12345_00001_.mp4
+└─ shots\                       # 每个镜头的配音/字幕合成结果
+   └─ shot_shot01\
+      ├─ shot_with_voice_subs.mp4
+      ├─ shot.srt
+      └─ result.json
+```
+
+临时目录用于诊断，通常包含：
+
+```text
+temp\<run_id>\
+├─ run_log.jsonl                # 主流程日志
+├─ comfyui.*.log                # ComfyUI 启动/请求日志
+├─ shot_shot01\                 # 目录名以实际镜头文件名为准
+│  ├─ request.json              # 提交给 ComfyUI 的工作流
+│  ├─ history.json              # ComfyUI 返回
+│  ├─ voice.wav                 # SAPI 旁白
+│  ├─ narration.txt
+│  ├─ preview.png               # 首帧预览
+│  └─ submit_response.json
+```
+
+### 查找最终文件
+
+```powershell
+explorer.exe $out
+```
+
+或在资源管理器打开：
+
+```text
+D:\AI视频工厂\output\
+```
+
+按时间排序，最新的 `*_YYYYMMDD_HHMMSS` 目录就是本次运行。
+
+### 校验成片
+
+```powershell
+& 'D:\AI视频工厂\tools\ffmpeg\ffmpeg-9.0.2-essentials_build\bin\ffprobe.exe' `
+  -v error -show_entries format=duration,size `
+  -show_entries stream=index,codec_type,codec_name,width,height,r_frame_rate,nb_frames `
+  -of json $out\final.mp4
+```
+
+正常情况下应看到一条 `h264` 视频流和一条 `aac` 音频流。字幕是外挂 `final.srt`，同时已经烧录进画面。
+
+### 单独给已有视频加配音字幕（可选）
+
+只有在你已经有一个无声视频、想单独做后期时才使用；多镜头项目请走第 6 节的主流程。输出目录和临时目录同样必须是新目录：
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\stage5_build.py' `
+  --source 'D:\AI视频工厂\output\stage4_wan21_test_20261020_1005\wan21_test_00001_.mp4' `
+  --narration '雾林深处，微光引路。' `
+  --out-dir 'D:\AI视频工厂\output\single_post_20261020_01' `
+  --temp-dir 'D:\AI视频工厂\temp\single_post_20261020_01' `
+  --voice 'Microsoft Huihui Desktop' `
+  --rate 2 `
+  --font 'C:\Windows\Fonts\msyhbd.ttc'
+```
+
+这条命令会生成单镜头配音字幕成片；它不启动 ComfyUI，也不生成新的 AI 画面。上面的输出/临时目录只是示例，请换成你自己的新目录，避免覆盖。
+
+---
+
+## 8. 常见故障排查
+
+### 8.1 `python` 不是内部或外部命令
+
+不要用系统 `python`。始终使用：
+
+```text
+D:\AI视频工厂\tools\ComfyUI_windows_portable\python_embeded\python.exe
+```
+
+### 8.2 `validate` 报 JSON 错误
+
+- 用 UTF-8 保存，不要带 BOM；
+- 检查逗号、引号、括号；
+- 检查 `resolution` 是否为两个 16 的倍数；
+- 检查 `num_frames` 是否为 `4n+1` 且在 9～161；
+- 检查每个镜头 `narration`、`subtitle`、`prompt` 是否为空；
+- 检查 `project_id` 是否只含字母、数字、`_`、`-`。
+
+### 8.3 `doctor` 显示模型 `false`
+
+按表检查三个文件是否存在，文件名是否完全一致：
+
+```text
+models\diffusion_models\wan2.1_t2v_1.3B_fp16.safetensors
+models\text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors
+models\vae\wan_2.1_vae.safetensors
+```
+
+不要重命名模型来“修复”路径；先检查 `extra_model_paths.yaml` 和文件大小。模型缺失时不要运行生成。
+
+### 8.4 ComfyUI 启动失败或超时
+
+1. 看 `$temp\comfyui.*.log` 的最后 50 行；
+2. 确认 8188–8209 没有被其它程序长期占用；
+3. 关闭手动打开的 ComfyUI，避免两个实例抢显存；
+4. 首次加载模型较慢，可把 `--timeout` 调到 `900` 或 `1200`；
+5. 不要通过删除缓存或模型来“清理”，除非你明确知道后果。
+
+### 8.5 `run` 提示输出目录已存在
+
+`run` 为了保护旧结果，不会写入已存在的输出/临时目录。换一个新的时间戳目录，或对同一个输出目录使用 `resume`。不要覆盖旧成片。
+
+### 8.6 配音失败或声音不对
+
+当前 SAPI 桌面音色只有 `Microsoft Huihui Desktop`。请把 `voice` 写成这个完整名称。其它中文音色（例如 OneCore 的 Yaoyao/Kangkang）当前主流程不能直接选用，写了会直接报错，不会静默回退。
+
+检查：
+
+```text
+$temp\shot_shot01\voice.wav
+$temp\shot_shot01\narration.txt
+```
+
+### 8.7 字幕不显示、乱码或超出画面
+
+- `subtitle_font` 必须指向存在的字体文件，推荐 `C:\Windows\Fonts\msyhbd.ttc`；
+- `subtitle` 用中文短句，不要放长段落；
+- 用 UTF-8 保存 `project.json`；
+- 打开 `final.srt` 检查时间轴和文本；
+- 字幕是烧录进画面的，同时保留外挂 SRT；如果播放器关闭了字幕，外挂 SRT 仍可单独加载。
+
+### 8.8 显存不足 / 生成特别慢
+
+按顺序降低：
+
+1. 分辨率 `640×368` → `480×272`；
+2. 请求帧数 `33` → `25` → `17`（只对短旁白有效；长旁白会自动提高，优先拆镜头）；
+3. 步数 `20` → `16`；
+4. 镜头数减少；
+5. 关闭其它占显存的程序。
+
+不要通过下载更大的模型或更多自定义节点来解决 8GB 限制。
+
+### 8.9 成片时长和预期略有差异
+
+- 视频时长由 `effective_num_frames / fps` 决定，不是由请求的 `num_frames` 决定；`tail_padding` 会增加镜头尾部留白；
+- 旁白长度会让单镜头成片比无声视频更长，且音频容器可能比视频流多几十毫秒，以 `manifest.json` 和 `ffprobe` 为准；
+- 最终拼接使用流复制，镜头边界可能出现约 0.07–0.09 秒的额外帧间隔（来自容器/音频时间戳），不是末帧复制；如需严格 CFR，请在保留原文件的前提下另做后期重封装；
+- 程序不再通过复制最后一帧补足时长；如果日志出现 `source frames ... < target ...`，说明源视频确实不够，应保留现场并检查生成是否被截断；
+- 如果最后一帧停留时间异常，优先检查 `effective_num_frames`、`audio_duration` 和 `tail_padding`，不要反复重生成；
+- 旁白过长（有效帧数超过 161）时，`run` 会在启动 ComfyUI 前报错；请拆成多镜头或缩短旁白，不要手工把 `num_frames` 改小来绕过。
+
+### 8.10 `resume` 失败
+
+- 确认 `--project` 与首次运行是同一个项目；
+- 确认 `--out-dir` 是首次运行的输出目录；
+- `resume` 复用片段时，除分辨率、fps 和 `effective_num_frames` 外，还要求片段文件名中的 cache key 与当前 prompt/negative/steps/cfg/shift/seed/帧数/模型指纹一致；旧的 33 帧缓存不会被当成 125 帧缓存；无 key 的旧文件名只做基础字段兼容检查；
+- 如果 `final.mp4` 已存在且哈希匹配，`resume` 返回 `already_complete`，不会重新生成；如果清单缺失、状态不是成功或哈希不匹配，会拒绝并保留原文件；
+- 不要手工修改 `manifest.json`；
+- 如果清单损坏，保留原目录，另建新目录重新 `run`，不要删除旧结果。
+
+### 8.11 控制台中文显示为乱码
+
+这是控制台代码页问题，不一定是文件损坏。可以在当前 PowerShell 会话执行：
+
+```powershell
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
+```
+
+然后再运行 `validate` / `doctor`。不要为了显示问题修改系统区域设置。
+
+---
+
+## 9. 当前能力边界
+
+已经具备：
+
+- 本地 ComfyUI 和 Wan2.1 文生视频；
+- 多镜头批量生成；
+- 中文 SAPI 配音；
+- 字幕烧录和外挂 SRT；
+- FFmpeg 合成 MP4；
+- 运行清单、失败恢复和基础日志。
+
+当前**不包含**：
+
+- 自动调用 DeepSeek/通义/GLM/Kimi 等 LLM 拆分剧本；
+- 自动把 `script.md` 解析成 `project.json`；
+- 图形界面、任务队列、批量项目管理；
+- 自动下载模型或自定义节点；
+- 自动判断画面质量、表演质量或字幕美观度；
+- 云端 API、付费服务或联网生成。
+
+因此，当前最可靠的方式是：**人工写 `project.json` → 本地生成 → 人工验收**。
+
+---
+
+## 10. 静态验证记录
+
+本次整理只做了只读检查和不生成媒体的静态验证，未生成新视频、未合成语音、未下载模型、未联网、未安装软件。
+
+已实际执行并通过：
+
+```powershell
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' --help
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' validate --project $project
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' doctor --project $project
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' run --help
+& $py -B 'D:\AI视频工厂\scripts\video_factory.py' resume --help
+& $py -B 'D:\AI视频工厂\scripts\stage5_build.py' --help
+```
+
+检查结果：
+
+- `validate` 退出码 `0`；
+- `doctor` 退出码 `0`；
+- Python、ComfyUI、SAPI 脚本、字体、FFmpeg 均存在；
+- FFmpeg 版本 `9.0.2-essentials_build`；
+- 三个模型文件均存在；
+- Python 包 `av 19.0.0`、`Pillow 12.3.0`、`numpy 2.5.3` 可用；
+- 运行帮助显示的真实参数与本文一致；
+- 当前 `使用说明.md` 为新增文件，未修改生产脚本、配置、模型、项目或旧成片。
+
+---
+
+## 11. 可选的最小改进（未实施）
+
+当前唯一比较麻烦的是“新建项目要手写 JSON”。如果后续确实需要，可以新增一个**独立**的 `scripts\new_project.py`，只做：
+
+- 在 `projects\` 下创建空项目目录；
+- 生成一个带占位符的 `project.json`；
+- 不启动 ComfyUI、不调用模型、不覆盖已有目录。
+
+这会新增一个入口脚本，但不会改动 `video_factory.py`。由于涉及新代码和新参数校验，建议先批准再实施。当前版本不包含这个脚本。
+
+---
+
+## 12. 相关文档
+
+- `D:\AI视频工厂\README.md`：项目总览。
+- `D:\AI视频工厂\docs\运行指南.md`：早期运行说明（端口表述以本文为准）。
+- `D:\AI视频工厂\docs\阶段6_FFmpeg安装报告.md`：FFmpeg 便携版的安装与哈希记录。
+- `D:\AI视频工厂\docs\阶段7_多镜头流水线报告.md`：阶段 7 流水线设计与验证。
+- `D:\AI视频工厂\docs\阶段7_最终成片验收报告.md`：已有演示成片的验收记录。
+- `D:\AI视频工厂\docs\全阶段验收报告.md`：阶段 1～7 的汇总验收。
+- `D:\AI视频工厂\config\prompts\剧情拆分模板.md`、`分镜生成模板.md`：人工拆分剧本/分镜的格式参考。
+
+---
+
+**最后提醒**：生成前先 `validate`，生成后用 `ffprobe` 和人工播放双重检查。不要覆盖旧输出；需要重做时使用新的时间戳目录，失败后优先用 `resume`。

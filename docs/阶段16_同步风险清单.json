@@ -1,0 +1,67 @@
+{
+  "stage": 16,
+  "generated_at": "2026-10-24T15:25:00+08:00",
+  "sapi_script": "D:\\AI视频工厂\\scripts\\stage5_synthesize.ps1",
+  "audio": {
+    "codec": "aac",
+    "sample_rate": 44100,
+    "channels": 1,
+    "channel_layout": "mono",
+    "duration": 15.487710,
+    "samples": 683008,
+    "rms": 0.06011820356553909,
+    "peak": 0.9445337653160095,
+    "silent": false,
+    "clipping": false
+  },
+  "video_duration": 15.4375,
+  "av_diff": 0.05020975056689281,
+  "subtitles": {
+    "file": "D:\\AI视频工厂\\output\\stage13_trial_20261024_1500_out\\final.srt",
+    "cues": 9,
+    "last_end": 14.906,
+    "overlap": false,
+    "out_of_range": false,
+    "gaps_near_cuts": [
+      {"from": 6.514, "to": 7.142, "seconds": 0.628},
+      {"from": 10.267, "to": 10.705, "seconds": 0.438}
+    ]
+  },
+  "risks": [
+    {
+      "id": "R16-01",
+      "severity": "high",
+      "status": "MANUAL REVIEW",
+      "finding": "旁白自然度、断句、音色和情感没有人工听取。",
+      "action": "人工播放成片，逐条听旁白。"
+    },
+    {
+      "id": "R16-02",
+      "severity": "medium",
+      "status": "KNOWN",
+      "finding": "旁白 WAV 每次重新合成，resume 也可能重复 TTS，恢复时间偏长。",
+      "action": "后续评估 WAV 缓存；必须按文本/语音/语速失效。"
+    },
+    {
+      "id": "R16-03",
+      "severity": "low",
+      "status": "KNOWN",
+      "finding": "音频比视频长 0.050210 秒，播放器尾部可能多约 50ms。",
+      "action": "在门禁阈值内；不为此重生成。"
+    },
+    {
+      "id": "R16-04",
+      "severity": "low",
+      "status": "FAIL",
+      "finding": "阶段 13 报告把 mono 写成双声道。",
+      "action": "修正文档记录。"
+    },
+    {
+      "id": "R16-05",
+      "severity": "medium",
+      "status": "MANUAL REVIEW",
+      "finding": "字幕与语音是否逐字同步未验证；只验证了时间轴不越界。",
+      "action": "人工对照听看。"
+    }
+  ]
+}

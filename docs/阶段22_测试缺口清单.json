@@ -1,0 +1,70 @@
+{
+  "stage": 22,
+  "date": "2026-10-24",
+  "regression": {
+    "script": "D:\\AI视频工厂\\temp\\stage22_regression_20261024_1525\\run_tests.py",
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0
+  },
+  "covered": [
+    "effective frame count formula",
+    "frame count upper bound 161",
+    "subtitle cue validation",
+    "TTS failure propagation",
+    "invalid WAV rejection",
+    "source frame shortage rejection",
+    "successful compose",
+    "cache frame-count mismatch",
+    "runtime requested/effective fields",
+    "WAV reuse marker",
+    "audio longer than video rejection",
+    "final timeline CFR/PTS",
+    "output overwrite protection"
+  ],
+  "gaps": [
+    {
+      "id": "G22-01",
+      "area": "ComfyUI unavailable",
+      "severity": "high",
+      "status": "NOT RUN",
+      "note": "port conflict, process crash, API 500 not simulated"
+    },
+    {
+      "id": "G22-02",
+      "area": "disk exhaustion",
+      "severity": "high",
+      "status": "NOT RUN",
+      "note": "no safe way to fill disk in this round"
+    },
+    {
+      "id": "G22-03",
+      "area": "permission denied",
+      "severity": "medium",
+      "status": "NOT RUN",
+      "note": "temp/output not writable"
+    },
+    {
+      "id": "G22-04",
+      "area": "interrupt and resume",
+      "severity": "high",
+      "status": "NOT RUN",
+      "note": "do not interrupt production run; no new GPU run allowed"
+    },
+    {
+      "id": "G22-05",
+      "area": "24fps / higher resolution",
+      "severity": "medium",
+      "status": "NOT RUN",
+      "note": "would require GPU generation"
+    },
+    {
+      "id": "G22-06",
+      "area": "manual visual/audio review",
+      "severity": "high",
+      "status": "MANUAL REVIEW",
+      "note": "automation cannot judge story, acting, naturalness"
+    }
+  ],
+  "code_changes_this_round": []
+}

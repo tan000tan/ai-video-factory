@@ -1,0 +1,57 @@
+{
+  "status": "ok",
+  "final": {
+    "path": "D:\\AI视频工厂\\output\\stage26_fix4b_multishot_20261024_2111_out\\final.mp4",
+    "bytes": 3047048,
+    "sha256": "dd84956b76bd2fd6cd3ad95563675afafabc2831f987676a5104d748f635abd8",
+    "duration": 7.875,
+    "expected_duration": 7.875,
+    "expected_frames": 126,
+    "media_checks": {
+      "policy": "cfr_filter_concat_reencode",
+      "frames": 126,
+      "expected_frames": 126,
+      "fps": 16,
+      "first_pts": 0.0,
+      "last_pts": 7.8125,
+      "max_frame_delta": 0.0625,
+      "min_frame_delta": 0.0625,
+      "bad_frame_intervals": 0,
+      "video_duration": 7.875,
+      "expected_duration": 7.875,
+      "audio_duration": 7.894784580498866,
+      "audio_video_diff": 0.019784580498866333,
+      "audio_rms": 0.05420868726976798,
+      "audio_peak": 0.7115387320518494,
+      "black_frames": 0,
+      "max_consecutive_duplicate_frames": 0,
+      "full_decode": true
+    },
+    "probe": {
+      "width": "832",
+      "height": "480",
+      "fps": "16/1",
+      "duration": "7.875",
+      "codec": "h264",
+      "time_base": "1/16384",
+      "stream_frames": "126"
+    }
+  },
+  "final_srt": "D:\\AI视频工厂\\output\\stage26_fix4b_multishot_20261024_2111_out\\final.srt",
+  "final_audio": {
+    "samples": 348160,
+    "sample_rate": 44100,
+    "duration": 7.894784580498866,
+    "rms": 0.05420868726976798,
+    "peak": 0.7115387320518494
+  },
+  "manifest": "D:\\AI视频工厂\\output\\stage26_fix4b_multishot_20261024_2111_out\\manifest.json",
+  "requested_num_frames": [
+    33,
+    33
+  ],
+  "effective_num_frames": [
+    61,
+    65
+  ]
+}

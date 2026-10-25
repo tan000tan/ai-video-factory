@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "status": "ok",
+  "created_at": "2026-10-20T12:22:30+08:00",
+  "project": {
+    "schema_version": 1,
+    "project_id": "demo_multishot_20261020_1215",
+    "title": "雾林微光（双镜头演示）",
+    "source_project": "D:\\AI视频工厂\\projects\\demo_multishot_20261020_1215\\project.json",
+    "resolution": [
+      640,
+      368
+    ],
+    "fps": 16,
+    "voice": "Microsoft Huihui Desktop",
+    "speech_rate": 2,
+    "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+    "shots": [
+      {
+        "id": "shot01",
+        "prompt": "A lone traveler in a dark blue raincoat walks slowly through a quiet misty forest at dawn, cinematic tracking shot, soft volumetric light, realistic, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "雾林深处，微光引路。",
+        "subtitle": "雾林深处，微光引路。",
+        "num_frames": 33,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12345,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25
+      },
+      {
+        "id": "shot02",
+        "prompt": "The traveler pushes aside wet ferns and discovers a warm lantern glowing between the trees, close-up, cinematic, soft golden light, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "穿过湿叶，灯火在前。",
+        "subtitle": "穿过湿叶，灯火在前。",
+        "num_frames": 33,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12346,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25
+      }
+    ]
+  },
+  "port": 8188,
+  "elapsed_seconds": 135.999,
+  "clips": [
+    {
+      "shot_id": "shot01",
+      "path": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\clips\\shot_shot01_12345_00001_.mp4",
+      "bytes": 180905,
+      "sha256": "efff8d78d3c9ea5cb0bfde4185da3752a40e87ce2c520902a3362dc7a41f9d02",
+      "probe": {
+        "width": "640",
+        "height": "368",
+        "fps": "16/1",
+        "duration": "2.0625",
+        "codec": "h264",
+        "time_base": "1/16384",
+        "stream_frames": "33"
+      },
+      "prompt_id": "8daf4ce4-ed74-4707-b453-b9e929953107"
+    },
+    {
+      "shot_id": "shot02",
+      "path": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\clips\\shot_shot02_12346_00001_.mp4",
+      "bytes": 264718,
+      "sha256": "1646e7e6dbc5ef3560e8e1bf7ae12cffc685cfc77aa9bedf546177bb53263022",
+      "probe": {
+        "width": "640",
+        "height": "368",
+        "fps": "16/1",
+        "duration": "2.0625",
+        "codec": "h264",
+        "time_base": "1/16384",
+        "stream_frames": "33"
+      },
+      "prompt_id": "891472b6-b610-4fc5-b125-8fc9e71558d3"
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "shot01",
+      "source": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\clips\\shot_shot01_12345_00001_.mp4",
+      "source_duration": 2.0625,
+      "mp4": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\shots\\shot_shot01\\shot_with_voice_subs.mp4",
+      "mp4_bytes": 217844,
+      "mp4_sha256": "c7e4eaa55cdb2442eaa1e0d7ca5136961aeff2ddafe1a3dd7984750ee6b2422f",
+      "srt": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\shots\\shot_shot01\\shot.srt",
+      "wav": "D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot01\\voice.wav",
+      "wav_bytes": 210514,
+      "audio_duration": 2.3862585034013604,
+      "output_duration": 2.693514739229025,
+      "target_frames": 43,
+      "output_frames": 43,
+      "audio_samples": 118784,
+      "audio_rms": 0.04872885266966236,
+      "audio_peak": 0.7616187334060669,
+      "cues": [
+        {
+          "start": 0.08,
+          "end": 1.1931292517006802,
+          "text": "雾林深处"
+        },
+        {
+          "start": 1.1931292517006802,
+          "end": 2.3062585034013603,
+          "text": "微光引路"
+        }
+      ],
+      "preview": "D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot01\\preview.png",
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot01\\voice.wav|210514|Microsoft Huihui Desktop"
+    },
+    {
+      "shot_id": "shot02",
+      "source": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\clips\\shot_shot02_12346_00001_.mp4",
+      "source_duration": 2.0625,
+      "mp4": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\shots\\shot_shot02\\shot_with_voice_subs.mp4",
+      "mp4_bytes": 309523,
+      "mp4_sha256": "8f4fa567b4caef257bc88884e7f58b8b2b4b4dda7d880a13fedf5807cd975c50",
+      "srt": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\shots\\shot_shot02\\shot.srt",
+      "wav": "D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot02\\voice.wav",
+      "wav_bytes": 222938,
+      "audio_duration": 2.5271201814058957,
+      "output_duration": 2.8328344671201813,
+      "target_frames": 45,
+      "output_frames": 45,
+      "audio_samples": 124928,
+      "audio_rms": 0.05941561883033407,
+      "audio_peak": 0.7882676124572754,
+      "cues": [
+        {
+          "start": 0.08,
+          "end": 1.2635600907029478,
+          "text": "穿过湿叶"
+        },
+        {
+          "start": 1.2635600907029478,
+          "end": 2.4471201814058956,
+          "text": "灯火在前"
+        }
+      ],
+      "preview": "D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot02\\preview.png",
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage7_demo_20261020_1221\\shot_shot02\\voice.wav|222938|Microsoft Huihui Desktop"
+    }
+  ],
+  "final": {
+    "path": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\final.mp4",
+    "bytes": 526097,
+    "sha256": "1262e6e171c4cbd81a290cc842ea673a520bd0f2ab5eeca5cd206e5a0cdda938",
+    "duration": 5.50604248046875,
+    "expected_duration": 5.5,
+    "probe": {
+      "width": "640",
+      "height": "368",
+      "fps": "131072/8201",
+      "duration": "5.50604248046875",
+      "codec": "h264",
+      "time_base": "1/16384",
+      "stream_frames": "88"
+    }
+  },
+  "final_srt": "D:\\AI视频工厂\\output\\stage7_demo_20261020_1221\\final.srt",
+  "final_audio": {
+    "samples": 245760,
+    "sample_rate": 44100,
+    "duration": 5.572789115646258,
+    "rms": 0.05424206733136043,
+    "peak": 0.7882676124572754
+  },
+  "ffmpeg": {
+    "path": "D:\\AI视频工厂\\tools\\ffmpeg\\ffmpeg-9.0.2-essentials_build\\bin\\ffmpeg.exe",
+    "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "limits": {
+    "no_cloud_api": true,
+    "no_model_download": true,
+    "no_custom_node_install": true
+  }
+}

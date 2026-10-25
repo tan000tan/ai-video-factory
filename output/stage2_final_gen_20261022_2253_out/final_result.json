@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "final": {
+    "path": "D:\\AI视频工厂\\output\\stage2_final_gen_20261022_2253_out\\final.mp4",
+    "bytes": 502038,
+    "sha256": "3fd08a7377bc445f7105e1512e023401287a8052d1a0bc9c426597aca5140223",
+    "duration": 7.8125,
+    "expected_duration": 7.8125,
+    "probe": {
+      "width": "640",
+      "height": "368",
+      "fps": "16/1",
+      "duration": "7.8125",
+      "codec": "h264",
+      "time_base": "1/16384",
+      "stream_frames": "125"
+    }
+  },
+  "final_srt": "D:\\AI视频工厂\\output\\stage2_final_gen_20261022_2253_out\\final.srt",
+  "final_audio": {
+    "samples": 346112,
+    "sample_rate": 44100,
+    "duration": 7.848344671201814,
+    "rms": 0.054291813185663666,
+    "peak": 0.6649684309959412
+  },
+  "manifest": "D:\\AI视频工厂\\output\\stage2_final_gen_20261022_2253_out\\manifest.json"
+}

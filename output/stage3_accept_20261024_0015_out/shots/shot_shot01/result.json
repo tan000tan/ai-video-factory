@@ -1,0 +1,51 @@
+{
+  "shot_id": "shot01",
+  "source": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\clips\\shot_shot01_12345_113f_7b7e6ae596fb_00001_.mp4",
+  "source_duration": 7.0625,
+  "mp4": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot01\\shot_with_voice_subs.mp4",
+  "mp4_bytes": 1978306,
+  "mp4_sha256": "87715ffb0ef2b50ac7c7c6d45fa4339b48e3d4ade2e13b7893de54db813e7c27",
+  "srt": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot01\\shot.srt",
+  "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\voice.wav",
+  "wav_bytes": 581632,
+  "requested_num_frames": 33,
+  "effective_num_frames": 113,
+  "audio_duration": 6.593945578231293,
+  "tail_padding": 0.25,
+  "fps": 16,
+  "target_duration": 7.0625,
+  "target_frames": 113,
+  "source_frames": 113,
+  "output_duration": 7.0625,
+  "container_duration": 7.082086167800454,
+  "output_frames": 113,
+  "audio_samples": 312320,
+  "audio_rms": 0.05364975653649842,
+  "audio_peak": 0.7948119044303894,
+  "wav_reused": true,
+  "freeze_policy": "reject_source_shortage",
+  "cues": [
+    {
+      "start": 0.08,
+      "end": 0.6394735285418515,
+      "text": "清晨"
+    },
+    {
+      "start": 0.6394735285418515,
+      "end": 2.317894114167406,
+      "text": "旅人走进雾林"
+    },
+    {
+      "start": 2.317894114167406,
+      "end": 4.276051464063887,
+      "text": "露水挂在树叶上"
+    },
+    {
+      "start": 4.276051464063887,
+      "end": 6.513945578231293,
+      "text": "远处透出金色阳光"
+    }
+  ],
+  "preview": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\shot_shot01\\preview.png",
+  "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\voice.wav|581632|Microsoft Huihui Desktop"
+}

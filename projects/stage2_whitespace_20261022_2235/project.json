@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "project_id": "stage2_whitespace_20261022_2235",
+  "title": "空白测试",
+  "resolution": [
+    640,
+    368
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "The scene, wide establishing shot, soft natural light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "  第一句。\n\n第二句！ 第三句；\r\n第四句……  \n",
+      "subtitle": "第一句。\n\n第二句！ 第三句；\r\n第四句……",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

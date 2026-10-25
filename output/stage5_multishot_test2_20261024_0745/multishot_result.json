@@ -1,0 +1,44 @@
+{
+  "four_shot": {
+    "path": "D:\\AI视频工厂\\output\\stage5_multishot_test2_20261024_0745\\final.mp4",
+    "bytes": 3092624,
+    "sha256": "4a8b8a3937cca719e691b09b8350bc96d225010819c808526c9132e1966fe8e2",
+    "duration": 17.5,
+    "expected_duration": 17.5,
+    "expected_frames": 280,
+    "media_checks": {
+      "policy": "cfr_filter_concat_reencode",
+      "frames": 280,
+      "expected_frames": 280,
+      "fps": 16,
+      "first_pts": 0.0,
+      "last_pts": 17.4375,
+      "max_frame_delta": 0.0625,
+      "min_frame_delta": 0.0625,
+      "bad_frame_intervals": 0,
+      "video_duration": 17.5,
+      "expected_duration": 17.5,
+      "audio_duration": 17.550204081632653,
+      "audio_video_diff": 0.05020408163265344,
+      "audio_rms": 0.05748121758848347,
+      "audio_peak": 0.9445337653160095,
+      "black_frames": 0,
+      "max_consecutive_duplicate_frames": 0,
+      "full_decode": true
+    },
+    "probe": {
+      "width": "640",
+      "height": "368",
+      "fps": "16/1",
+      "duration": "17.5",
+      "codec": "h264",
+      "time_base": "1/16384",
+      "stream_frames": "280"
+    },
+    "synthetic_fourth": "D:\\AI视频工厂\\temp\\stage5_20261024_0745\\synthetic_shot04_33f_b.mp4"
+  },
+  "gate": {
+    "wrong_expected_frames_rejected": true,
+    "detail": "ValueError: Final frame count mismatch: 280 != 281"
+  }
+}

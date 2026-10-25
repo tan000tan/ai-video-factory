@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "project_id": "stage27_dusk_journey_20261025_1440",
+  "title": "阶段27-暮色归途三镜头",
+  "resolution": [
+    832,
+    480
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A lone traveler in a worn brown cloak walks slowly along a dirt path between golden fields at sunset, then comes to a stop, full shot, static camera, photorealistic live-action film, cinematic film still, warm golden evening sunlight, realistic skin and fabric texture",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, extra fingers, deformed hands, flickering, watermark, text, cartoon, anime, illustration, painting, 3d render",
+      "narration": "黄昏，旅人沿田野小路缓缓走来。",
+      "subtitle": "黄昏，旅人沿田野小路缓缓走来。",
+      "num_frames": 33,
+      "steps": 30,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    },
+    {
+      "id": "shot02",
+      "prompt": "A lone traveler in a worn brown cloak stands still on a hillside path, gazing at the warm lights of a distant village in the deep blue dusk, medium shot from behind, static camera, photorealistic live-action film, cinematic film still, clear cool dusk light with warm glowing lights in the distance, realistic fabric texture",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, extra fingers, deformed hands, flickering, watermark, text, cartoon, anime, illustration, painting, 3d render",
+      "narration": "夜色中他望见远处村庄的灯火。",
+      "subtitle": "夜色中他望见远处村庄的灯火。",
+      "num_frames": 33,
+      "steps": 30,
+      "cfg": 6.0,
+      "seed": 12346,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    },
+    {
+      "id": "shot03",
+      "prompt": "A lone traveler in a worn brown cloak stands still in front of the wooden door of a small cottage at night, warm lantern light from the doorway glowing on his face and cloak, medium shot, static camera, photorealistic live-action film, cinematic film still, warm lantern light against cool blue night, realistic skin and fabric texture",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, extra fingers, deformed hands, flickering, watermark, text, cartoon, anime, illustration, painting, 3d render",
+      "narration": "他停在村舍门前，灯火映亮旧斗篷。",
+      "subtitle": "他停在村舍门前，灯火映亮旧斗篷。",
+      "num_frames": 33,
+      "steps": 30,
+      "cfg": 6.0,
+      "seed": 12347,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

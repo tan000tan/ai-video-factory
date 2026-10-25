@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "project_id": "stage2_max1_20261022_2235",
+  "title": "最大镜头数为1",
+  "resolution": [
+    640,
+    368
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A lone traveler holding a letter walks on a mountain path at dawn in mist, wide shot, soft diffused misty light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "清晨，旅人沿着山路走进雾林。他推开湿漉漉的树枝，看见远处有一点灯火。\n\n突然，灯灭了。他停下脚步，听见身后传来脚步声。他回过头，发现一个孩子站在雨里。\n\n孩子递给他一封信。第二天，他们一起走出森林，来到河边的小村庄。",
+      "subtitle": "清晨，旅人沿着山路走进雾林。他推开湿漉漉的树枝，看见远处有一点灯火。\n\n突然，灯灭了。他停下脚步，听见身后传来脚步声。他回过头，发现一个孩子站在雨里。\n\n孩子递给他一封信。第二天，他们一起走出森林，来到河边的小村庄。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

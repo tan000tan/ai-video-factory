@@ -1,0 +1,427 @@
+{
+  "schema_version": 2,
+  "status": "ok",
+  "created_at": "2026-10-24T00:21:19+08:00",
+  "project": {
+    "schema_version": 1,
+    "project_id": "stage3_accept_20261023_1740",
+    "title": "阶段3综合验收最终",
+    "source_project": "D:\\AI视频工厂\\projects\\stage3_accept_20261023_1740\\project.json",
+    "resolution": [
+      640,
+      368
+    ],
+    "fps": 16,
+    "voice": "Microsoft Huihui Desktop",
+    "speech_rate": 2,
+    "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+    "shots": [
+      {
+        "id": "shot01",
+        "prompt": "A lone traveler walks in a misty forest at dawn, leaves covered in dew, wide shot, golden sunlight, cinematic, realistic, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "清晨，旅人走进雾林。露水挂在树叶上，远处透出金色阳光。",
+        "subtitle": "清晨，旅人走进雾林。露水挂在树叶上，远处透出金色阳光。",
+        "num_frames": 113,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12345,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25,
+        "requested_num_frames": 33,
+        "effective_num_frames": 113,
+        "audio_duration": 6.593945578231293,
+        "target_duration": 7.0625,
+        "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\voice.wav"
+      },
+      {
+        "id": "shot02",
+        "prompt": "A lone traveler stops and crouches by a stream, water, wide establishing shot, soft natural light, cinematic, realistic, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "他停在溪边，俯身捧起清水。",
+        "subtitle": "他停在溪边，俯身捧起清水。",
+        "num_frames": 57,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12346,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25,
+        "requested_num_frames": 33,
+        "effective_num_frames": 57,
+        "audio_duration": 3.2842857142857143,
+        "target_duration": 3.5625,
+        "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot02\\voice.wav"
+      },
+      {
+        "id": "shot03",
+        "prompt": "A lone traveler continues forward and fades into the distance in mist, wide establishing shot, soft diffused misty light, cinematic, realistic, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "片刻后，他继续前行，身影消失在薄雾中。",
+        "subtitle": "片刻后，他继续前行，身影消失在薄雾中。",
+        "num_frames": 77,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12347,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25,
+        "requested_num_frames": 33,
+        "effective_num_frames": 77,
+        "audio_duration": 4.3605895691609975,
+        "target_duration": 4.8125,
+        "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot03\\voice.wav"
+      }
+    ]
+  },
+  "requested_project": {
+    "schema_version": 1,
+    "project_id": "stage3_accept_20261023_1740",
+    "title": "阶段3综合验收最终",
+    "source_project": "D:\\AI视频工厂\\projects\\stage3_accept_20261023_1740\\project.json",
+    "resolution": [
+      640,
+      368
+    ],
+    "fps": 16,
+    "voice": "Microsoft Huihui Desktop",
+    "speech_rate": 2,
+    "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+    "shots": [
+      {
+        "id": "shot01",
+        "prompt": "A lone traveler walks in a misty forest at dawn, leaves covered in dew, wide shot, golden sunlight, cinematic, realistic, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "清晨，旅人走进雾林。露水挂在树叶上，远处透出金色阳光。",
+        "subtitle": "清晨，旅人走进雾林。露水挂在树叶上，远处透出金色阳光。",
+        "num_frames": 33,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12345,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25
+      },
+      {
+        "id": "shot02",
+        "prompt": "A lone traveler stops and crouches by a stream, water, wide establishing shot, soft natural light, cinematic, realistic, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "他停在溪边，俯身捧起清水。",
+        "subtitle": "他停在溪边，俯身捧起清水。",
+        "num_frames": 33,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12346,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25
+      },
+      {
+        "id": "shot03",
+        "prompt": "A lone traveler continues forward and fades into the distance in mist, wide establishing shot, soft diffused misty light, cinematic, realistic, detailed, 16:9",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+        "narration": "片刻后，他继续前行，身影消失在薄雾中。",
+        "subtitle": "片刻后，他继续前行，身影消失在薄雾中。",
+        "num_frames": 33,
+        "steps": 20,
+        "cfg": 6.0,
+        "seed": 12347,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25
+      }
+    ]
+  },
+  "port": 8188,
+  "elapsed_seconds": 589.747,
+  "prepared_audio": [
+    {
+      "shot_id": "shot01",
+      "narration": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\narration.txt",
+      "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\voice.wav",
+      "wav_bytes": 581632,
+      "sample_rate": 44100,
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\voice.wav|581632|Microsoft Huihui Desktop",
+      "requested_num_frames": 33,
+      "audio_duration": 6.593945578231293,
+      "tail_padding": 0.25,
+      "required_duration": 6.843945578231293,
+      "target_duration": 7.0625,
+      "raw_frames": 110,
+      "effective_num_frames": 113
+    },
+    {
+      "shot_id": "shot02",
+      "narration": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot02\\narration.txt",
+      "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot02\\voice.wav",
+      "wav_bytes": 289720,
+      "sample_rate": 44100,
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot02\\voice.wav|289720|Microsoft Huihui Desktop",
+      "requested_num_frames": 33,
+      "audio_duration": 3.2842857142857143,
+      "tail_padding": 0.25,
+      "required_duration": 3.5342857142857143,
+      "target_duration": 3.5625,
+      "raw_frames": 57,
+      "effective_num_frames": 57
+    },
+    {
+      "shot_id": "shot03",
+      "narration": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot03\\narration.txt",
+      "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot03\\voice.wav",
+      "wav_bytes": 384650,
+      "sample_rate": 44100,
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot03\\voice.wav|384650|Microsoft Huihui Desktop",
+      "requested_num_frames": 33,
+      "audio_duration": 4.3605895691609975,
+      "tail_padding": 0.25,
+      "required_duration": 4.6105895691609975,
+      "target_duration": 4.8125,
+      "raw_frames": 74,
+      "effective_num_frames": 77
+    }
+  ],
+  "clips": [
+    {
+      "shot_id": "shot01",
+      "path": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\clips\\shot_shot01_12345_113f_7b7e6ae596fb_00001_.mp4",
+      "bytes": 2091701,
+      "sha256": "6ea845c0dcc5472dcd250398205d45f8708b0f3d43ae2a113f45d13e0d5f2ba3",
+      "probe": {
+        "width": "640",
+        "height": "368",
+        "fps": "16/1",
+        "duration": "7.0625",
+        "codec": "h264",
+        "time_base": "1/16384",
+        "stream_frames": "113"
+      },
+      "frames": 113,
+      "requested_num_frames": 33,
+      "effective_num_frames": 113,
+      "cache_key": "7b7e6ae596fb",
+      "prompt_id": "11f93389-2073-45ea-88e7-db681e022073"
+    },
+    {
+      "shot_id": "shot02",
+      "path": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\clips\\shot_shot02_12346_57f_5851a484c410_00001_.mp4",
+      "bytes": 517873,
+      "sha256": "426620ada063168125e303d8790e6c2e74520aabfd486b6801a90e9a2f601153",
+      "probe": {
+        "width": "640",
+        "height": "368",
+        "fps": "16/1",
+        "duration": "3.5625",
+        "codec": "h264",
+        "time_base": "1/16384",
+        "stream_frames": "57"
+      },
+      "frames": 57,
+      "requested_num_frames": 33,
+      "effective_num_frames": 57,
+      "cache_key": "5851a484c410",
+      "prompt_id": "30a3df41-2864-4e11-b432-525bb9366d85"
+    },
+    {
+      "shot_id": "shot03",
+      "path": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\clips\\shot_shot03_12347_77f_767762cad81e_00001_.mp4",
+      "bytes": 243208,
+      "sha256": "a100849c3bb5024ed1bc3313de20dc1485d0fe9957a28038396b1648a63915dc",
+      "probe": {
+        "width": "640",
+        "height": "368",
+        "fps": "16/1",
+        "duration": "4.8125",
+        "codec": "h264",
+        "time_base": "1/16384",
+        "stream_frames": "77"
+      },
+      "frames": 77,
+      "requested_num_frames": 33,
+      "effective_num_frames": 77,
+      "cache_key": "767762cad81e",
+      "prompt_id": "b9e210e9-05be-4156-8fc2-81331ccc2861"
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "shot01",
+      "source": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\clips\\shot_shot01_12345_113f_7b7e6ae596fb_00001_.mp4",
+      "source_duration": 7.0625,
+      "mp4": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot01\\shot_with_voice_subs.mp4",
+      "mp4_bytes": 1978306,
+      "mp4_sha256": "87715ffb0ef2b50ac7c7c6d45fa4339b48e3d4ade2e13b7893de54db813e7c27",
+      "srt": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot01\\shot.srt",
+      "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\voice.wav",
+      "wav_bytes": 581632,
+      "requested_num_frames": 33,
+      "effective_num_frames": 113,
+      "audio_duration": 6.593945578231293,
+      "tail_padding": 0.25,
+      "fps": 16,
+      "target_duration": 7.0625,
+      "target_frames": 113,
+      "source_frames": 113,
+      "output_duration": 7.0625,
+      "container_duration": 7.082086167800454,
+      "output_frames": 113,
+      "audio_samples": 312320,
+      "audio_rms": 0.05364975653649842,
+      "audio_peak": 0.7948119044303894,
+      "wav_reused": true,
+      "freeze_policy": "reject_source_shortage",
+      "cues": [
+        {
+          "start": 0.08,
+          "end": 0.6394735285418515,
+          "text": "清晨"
+        },
+        {
+          "start": 0.6394735285418515,
+          "end": 2.317894114167406,
+          "text": "旅人走进雾林"
+        },
+        {
+          "start": 2.317894114167406,
+          "end": 4.276051464063887,
+          "text": "露水挂在树叶上"
+        },
+        {
+          "start": 4.276051464063887,
+          "end": 6.513945578231293,
+          "text": "远处透出金色阳光"
+        }
+      ],
+      "preview": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\shot_shot01\\preview.png",
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot01\\voice.wav|581632|Microsoft Huihui Desktop"
+    },
+    {
+      "shot_id": "shot02",
+      "source": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\clips\\shot_shot02_12346_57f_5851a484c410_00001_.mp4",
+      "source_duration": 3.5625,
+      "mp4": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot02\\shot_with_voice_subs.mp4",
+      "mp4_bytes": 512725,
+      "mp4_sha256": "5eec3b79ee0afa39e4505176a28dc175ed9f5b01bd93f1142ee420b3e109f595",
+      "srt": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot02\\shot.srt",
+      "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot02\\voice.wav",
+      "wav_bytes": 289720,
+      "requested_num_frames": 33,
+      "effective_num_frames": 57,
+      "audio_duration": 3.2842857142857143,
+      "tail_padding": 0.25,
+      "fps": 16,
+      "target_duration": 3.5625,
+      "target_frames": 57,
+      "source_frames": 57,
+      "output_duration": 3.5625,
+      "container_duration": 3.575873015873016,
+      "output_frames": 57,
+      "audio_samples": 157696,
+      "audio_rms": 0.0633206151312673,
+      "audio_peak": 0.9445381760597229,
+      "wav_reused": true,
+      "freeze_policy": "reject_source_shortage",
+      "cues": [
+        {
+          "start": 0.08,
+          "end": 1.50012987012987,
+          "text": "他停在溪边"
+        },
+        {
+          "start": 1.50012987012987,
+          "end": 3.204285714285714,
+          "text": "俯身捧起清水"
+        }
+      ],
+      "preview": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\shot_shot02\\preview.png",
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot02\\voice.wav|289720|Microsoft Huihui Desktop"
+    },
+    {
+      "shot_id": "shot03",
+      "source": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\clips\\shot_shot03_12347_77f_767762cad81e_00001_.mp4",
+      "source_duration": 4.8125,
+      "mp4": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot03\\shot_with_voice_subs.mp4",
+      "mp4_bytes": 298221,
+      "mp4_sha256": "e8f69929b13267b55738509baadf3401cb95945fd76c7189224c7cd6fba3859c",
+      "srt": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\shots\\shot_shot03\\shot.srt",
+      "wav": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot03\\voice.wav",
+      "wav_bytes": 384650,
+      "requested_num_frames": 33,
+      "effective_num_frames": 77,
+      "audio_duration": 4.3605895691609975,
+      "tail_padding": 0.25,
+      "fps": 16,
+      "target_duration": 4.8125,
+      "target_frames": 77,
+      "source_frames": 77,
+      "output_duration": 4.8125,
+      "container_duration": 4.829750566893424,
+      "output_frames": 77,
+      "audio_samples": 212992,
+      "audio_rms": 0.06649074533299809,
+      "audio_peak": 0.9312082529067993,
+      "wav_reused": true,
+      "freeze_policy": "reject_source_shortage",
+      "cues": [
+        {
+          "start": 0.08,
+          "end": 0.867610544217687,
+          "text": "片刻后"
+        },
+        {
+          "start": 0.867610544217687,
+          "end": 2.1802947845804987,
+          "text": "他继续前行"
+        },
+        {
+          "start": 2.1802947845804987,
+          "end": 4.280589569160997,
+          "text": "身影消失在薄雾中"
+        }
+      ],
+      "preview": "D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\shot_shot03\\preview.png",
+      "tts_stdout": "TTS_OK|D:\\AI视频工厂\\temp\\stage3_accept_20261024_0015_tmp\\audio\\shot_shot03\\voice.wav|384650|Microsoft Huihui Desktop"
+    }
+  ],
+  "final": {
+    "path": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\final.mp4",
+    "bytes": 2786650,
+    "sha256": "332cebb5cce8f88a462df9d37b995208aa7741156346a32701d408128e37b755",
+    "duration": 15.470458984375,
+    "expected_duration": 15.4375,
+    "probe": {
+      "width": "640",
+      "height": "368",
+      "fps": "1011712/63367",
+      "duration": "15.470458984375",
+      "codec": "h264",
+      "time_base": "1/16384",
+      "stream_frames": "247"
+    }
+  },
+  "final_srt": "D:\\AI视频工厂\\output\\stage3_accept_20261024_0015_out\\final.srt",
+  "final_audio": {
+    "samples": 686080,
+    "sample_rate": 44100,
+    "duration": 15.557369614512472,
+    "rms": 0.0600362507140672,
+    "peak": 0.9445381760597229
+  },
+  "ffmpeg": {
+    "path": "D:\\AI视频工厂\\tools\\ffmpeg\\ffmpeg-9.0.2-essentials_build\\bin\\ffmpeg.exe",
+    "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "limits": {
+    "no_cloud_api": true,
+    "no_model_download": true,
+    "no_custom_node_install": true,
+    "freeze_policy": "reject_source_shortage"
+  }
+}

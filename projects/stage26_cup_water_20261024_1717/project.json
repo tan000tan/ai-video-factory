@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "project_id": "stage26_cup_water_20261024_1717",
+  "title": "阶段26-溪边捧水单镜头",
+  "resolution": [
+    640,
+    368
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A lone traveler stops, crouches and cups water in both hands by a stream, wide establishing shot, soft natural light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "旅人停在溪边，俯身捧起清水。",
+      "subtitle": "旅人停在溪边，俯身捧起清水。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

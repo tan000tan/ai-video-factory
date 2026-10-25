@@ -1,0 +1,216 @@
+{
+  "schema_version": 2,
+  "status": "ok",
+  "created_at": "2026-10-24T19:01:03+08:00",
+  "project": {
+    "schema_version": 1,
+    "project_id": "stage26_fix3_q480_20261024_1854",
+    "title": "阶段26画质-480p30步",
+    "source_project": "D:\\AI视频工厂\\projects\\stage26_fix3_q480_20261024_1854\\project.json",
+    "resolution": [
+      832,
+      480
+    ],
+    "fps": 16,
+    "voice": "Microsoft Huihui Desktop",
+    "speech_rate": 2,
+    "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+    "shots": [
+      {
+        "id": "shot01",
+        "prompt": "A lone traveler in a worn cloak crouches at the edge of a clear stream in a sunlit forest, scoops clear water with both hands cupped together and holds the water in front of his chest, medium shot, photorealistic live-action film, cinematic film still, natural morning light, realistic skin and fabric texture",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, extra fingers, deformed hands, flickering, watermark, text, cartoon, anime, illustration, painting, 3d render",
+        "narration": "旅人停在溪边，俯身捧起清水。",
+        "subtitle": "旅人停在溪边，俯身捧起清水。",
+        "num_frames": 61,
+        "steps": 30,
+        "cfg": 6.0,
+        "seed": 12345,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25,
+        "requested_num_frames": 33,
+        "effective_num_frames": 61,
+        "audio_duration": 3.4526530612244897,
+        "target_duration": 3.8125,
+        "wav": "D:\\AI视频工厂\\temp\\stage26_fix3_q480_20261024_1854_tmp\\audio\\shot_shot01\\voice.wav"
+      }
+    ]
+  },
+  "requested_project": {
+    "schema_version": 1,
+    "project_id": "stage26_fix3_q480_20261024_1854",
+    "title": "阶段26画质-480p30步",
+    "source_project": "D:\\AI视频工厂\\projects\\stage26_fix3_q480_20261024_1854\\project.json",
+    "resolution": [
+      832,
+      480
+    ],
+    "fps": 16,
+    "voice": "Microsoft Huihui Desktop",
+    "speech_rate": 2,
+    "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+    "shots": [
+      {
+        "id": "shot01",
+        "prompt": "A lone traveler in a worn cloak crouches at the edge of a clear stream in a sunlit forest, scoops clear water with both hands cupped together and holds the water in front of his chest, medium shot, photorealistic live-action film, cinematic film still, natural morning light, realistic skin and fabric texture",
+        "negative_prompt": "blurry, low quality, distorted, extra limbs, extra fingers, deformed hands, flickering, watermark, text, cartoon, anime, illustration, painting, 3d render",
+        "narration": "旅人停在溪边，俯身捧起清水。",
+        "subtitle": "旅人停在溪边，俯身捧起清水。",
+        "num_frames": 33,
+        "steps": 30,
+        "cfg": 6.0,
+        "seed": 12345,
+        "sampler": "uni_pc",
+        "scheduler": "simple",
+        "shift": 8.0,
+        "tail_padding": 0.25
+      }
+    ]
+  },
+  "port": 8188,
+  "elapsed_seconds": 379.855,
+  "prepared_audio": [
+    {
+      "shot_id": "shot01",
+      "narration": "D:\\AI视频工厂\\temp\\stage26_fix3_q480_20261024_1854_tmp\\audio\\shot_shot01\\narration.txt",
+      "wav": "D:\\AI视频工厂\\temp\\stage26_fix3_q480_20261024_1854_tmp\\audio\\shot_shot01\\voice.wav",
+      "wav_bytes": 304570,
+      "sample_rate": 44100,
+      "tts_stdout": "TTS_OK|D:\\AI��Ƶ����\\temp\\stage26_fix3_q480_20261024_1854_tmp\\audio\\shot_shot01\\voice.wav|304570|Microsoft Huihui Desktop",
+      "requested_num_frames": 33,
+      "audio_duration": 3.4526530612244897,
+      "tail_padding": 0.25,
+      "required_duration": 3.7026530612244897,
+      "target_duration": 3.8125,
+      "raw_frames": 60,
+      "effective_num_frames": 61
+    }
+  ],
+  "clips": [
+    {
+      "shot_id": "shot01",
+      "path": "D:\\AI视频工厂\\output\\stage26_fix3_q480_20261024_1854_out\\clips\\shot_shot01_12345_61f_f02bdd55a4b3_00001_.mp4",
+      "bytes": 2811701,
+      "sha256": "fbfb820bd84457df64cfd55ca16715d107c9fa345a37de8b5f94484cd7d2c436",
+      "probe": {
+        "width": "832",
+        "height": "480",
+        "fps": "16/1",
+        "duration": "3.8125",
+        "codec": "h264",
+        "time_base": "1/16384",
+        "stream_frames": "61"
+      },
+      "frames": 61,
+      "requested_num_frames": 33,
+      "effective_num_frames": 61,
+      "cache_key": "f02bdd55a4b3",
+      "prompt_id": "553f95d8-17ce-412c-8e3e-4bda1f796f51"
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "shot01",
+      "source": "D:\\AI视频工厂\\output\\stage26_fix3_q480_20261024_1854_out\\clips\\shot_shot01_12345_61f_f02bdd55a4b3_00001_.mp4",
+      "source_duration": 3.8125,
+      "mp4": "D:\\AI视频工厂\\output\\stage26_fix3_q480_20261024_1854_out\\shots\\shot_shot01\\shot_with_voice_subs.mp4",
+      "mp4_bytes": 2668110,
+      "mp4_sha256": "ae6b8d251e3c3e1cc6f1f8f97bc009ec350d19f46a706959585dc4d7df2424e8",
+      "srt": "D:\\AI视频工厂\\output\\stage26_fix3_q480_20261024_1854_out\\shots\\shot_shot01\\shot.srt",
+      "wav": "D:\\AI视频工厂\\temp\\stage26_fix3_q480_20261024_1854_tmp\\audio\\shot_shot01\\voice.wav",
+      "wav_bytes": 304570,
+      "requested_num_frames": 33,
+      "effective_num_frames": 61,
+      "audio_duration": 3.4526530612244897,
+      "tail_padding": 0.25,
+      "fps": 16,
+      "target_duration": 3.8125,
+      "target_frames": 61,
+      "source_frames": 61,
+      "output_duration": 3.8125,
+      "container_duration": 3.8312925170068026,
+      "output_frames": 61,
+      "audio_samples": 168960,
+      "audio_rms": 0.0391262001695128,
+      "audio_peak": 0.5886998176574707,
+      "wav_reused": true,
+      "freeze_policy": "reject_source_shortage",
+      "cues": [
+        {
+          "start": 0.08,
+          "end": 1.7263265306122448,
+          "text": "旅人停在溪边"
+        },
+        {
+          "start": 1.7263265306122448,
+          "end": 3.3726530612244896,
+          "text": "俯身捧起清水"
+        }
+      ],
+      "preview": "D:\\AI视频工厂\\temp\\stage26_fix3_q480_20261024_1854_tmp\\shot_shot01\\preview.png",
+      "tts_stdout": "TTS_OK|D:\\AI��Ƶ����\\temp\\stage26_fix3_q480_20261024_1854_tmp\\audio\\shot_shot01\\voice.wav|304570|Microsoft Huihui Desktop"
+    }
+  ],
+  "final": {
+    "path": "D:\\AI视频工厂\\output\\stage26_fix3_q480_20261024_1854_out\\final.mp4",
+    "bytes": 2585262,
+    "sha256": "68a16420a39819b7ee5046dcc15834af3eb04b1174e36603c8a98aea738b3175",
+    "duration": 3.8125,
+    "expected_duration": 3.8125,
+    "expected_frames": 61,
+    "media_checks": {
+      "policy": "cfr_filter_concat_reencode",
+      "frames": 61,
+      "expected_frames": 61,
+      "fps": 16,
+      "first_pts": 0.0,
+      "last_pts": 3.75,
+      "max_frame_delta": 0.0625,
+      "min_frame_delta": 0.0625,
+      "bad_frame_intervals": 0,
+      "video_duration": 3.8125,
+      "expected_duration": 3.8125,
+      "audio_duration": 3.8312925170068026,
+      "audio_video_diff": 0.018792517006802623,
+      "audio_rms": 0.03904689267213004,
+      "audio_peak": 0.5881611108779907,
+      "black_frames": 0,
+      "max_consecutive_duplicate_frames": 0,
+      "full_decode": true
+    },
+    "probe": {
+      "width": "832",
+      "height": "480",
+      "fps": "16/1",
+      "duration": "3.8125",
+      "codec": "h264",
+      "time_base": "1/16384",
+      "stream_frames": "61"
+    }
+  },
+  "final_srt": "D:\\AI视频工厂\\output\\stage26_fix3_q480_20261024_1854_out\\final.srt",
+  "final_srt_checks": {
+    "cues": 2,
+    "last_end": 3.373,
+    "media_duration": 3.8125
+  },
+  "final_audio": {
+    "samples": 168960,
+    "sample_rate": 44100,
+    "duration": 3.8312925170068026,
+    "rms": 0.03904689267213004,
+    "peak": 0.5881611108779907
+  },
+  "ffmpeg": {
+    "path": "D:\\AI视频工厂\\tools\\ffmpeg\\ffmpeg-9.0.2-essentials_build\\bin\\ffmpeg.exe",
+    "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "limits": {
+    "no_cloud_api": true,
+    "no_model_download": true,
+    "no_custom_node_install": true,
+    "freeze_policy": "reject_source_shortage"
+  }
+}

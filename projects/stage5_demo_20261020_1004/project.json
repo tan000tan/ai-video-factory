@@ -1,0 +1,10 @@
+{
+  "project": "stage5_demo_20261020_1004",
+  "source_video": "D:\\AI视频工厂\\output\\stage4_wan21_test_20261020_1005\\wan21_test_00001_.mp4",
+  "narration_file": "D:\\AI视频工厂\\projects\\stage5_demo_20261020_1004\\narration.txt",
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "output_dir": "D:\\AI视频工厂\\output\\stage5_20261020_1004",
+  "notes": "Offline post-production demo using Windows SAPI, PyAV and Pillow. No external API or paid service."
+}
