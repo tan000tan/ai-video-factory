@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Stage 5: offline voiceover, SRT and burned-in subtitle mux.
+"""Stage 5: offline voiceover, SRT and burned-in subtitle mux (开发者调试专用).
 
+仅开发者调试使用；正式流程请使用 `video_factory.py` 与 `enhance_final.py`。
 Uses only the Python environment bundled with the local ComfyUI portable
-installation (PyAV, Pillow, numpy) plus Windows SAPI for speech synthesis.
-No network, no third-party install, no overwrite of existing files.
+installation (Pillow, numpy) plus FFmpeg/FFprobe and Windows SAPI.
+No PyAV dependency, no network, no third-party install, no overwrite of existing files.
 """
 
 from __future__ import annotations
@@ -14,156 +15,67 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
+import uuid
 import wave
 from datetime import datetime, timezone
 from fractions import Fraction
 from pathlib import Path
 
-import av
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageFont
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import video_factory as vf
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    return vf.now_iso()
 
 
 def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(8 * 1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    return vf.sha256_file(path)
 
 
 def log_event(log_path: Path, event: str, **fields) -> None:
-    record = {"time": now_iso(), "event": event, **fields}
-    with log_path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
-    print(json.dumps(record, ensure_ascii=False), flush=True)
+    vf.log_event(log_path, event, **fields)
 
 
 def read_wav_mono16(path: Path) -> tuple[np.ndarray, int]:
-    with wave.open(str(path), "rb") as wf:
-        channels = wf.getnchannels()
-        sample_width = wf.getsampwidth()
-        sample_rate = wf.getframerate()
-        frames = wf.getnframes()
-        raw = wf.readframes(frames)
-    if channels != 1 or sample_width != 2:
-        raise ValueError(f"Expected mono 16-bit WAV, got channels={channels}, width={sample_width}")
-    audio = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
-    return audio, sample_rate
+    return vf.read_wav_mono16(path)
 
 
 def probe_video(path: Path) -> dict:
-    with av.open(str(path)) as container:
-        stream = container.streams.video[0]
-        fps = stream.average_rate or stream.guessed_rate
-        if fps is None:
-            raise ValueError("Cannot determine source frame rate")
-        if container.duration is not None:
-            duration = float(container.duration / av.time_base)
-        elif stream.duration is not None:
-            duration = float(stream.duration * stream.time_base)
-        else:
-            duration = 0.0
-        return {
-            "width": stream.width,
-            "height": stream.height,
-            "fps": fps,
-            "duration": duration,
-            "codec": stream.codec_context.name,
-        }
+    return vf.probe_video(path)
 
 
 def format_srt_time(seconds: float) -> str:
-    milliseconds = int(round(max(0.0, seconds) * 1000))
-    hours, remainder = divmod(milliseconds, 3600_000)
-    minutes, remainder = divmod(remainder, 60_000)
-    secs, millis = divmod(remainder, 1000)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
+    return vf.format_srt_time(seconds)
 
 
 def split_narration(text: str) -> list[str]:
-    parts = [p.strip() for p in re.split(r"[，。！？；、\s]+", text) if p.strip()]
-    return parts or [text.strip()]
+    return vf.split_narration(text)
 
 
 def build_cues(text: str, audio_duration: float) -> list[dict]:
-    segments = split_narration(text)
-    total_chars = sum(max(1, len(s)) for s in segments)
-    start = 0.08
-    end_limit = max(start + 0.2, audio_duration - 0.08)
-    span = end_limit - start
-    cues: list[dict] = []
-    cursor = start
-    for index, segment in enumerate(segments):
-        share = span * max(1, len(segment)) / total_chars
-        cue_end = cursor + share
-        if index == len(segments) - 1:
-            cue_end = end_limit
-        cues.append({"start": cursor, "end": max(cursor + 0.05, cue_end), "text": segment})
-        cursor = cue_end
-    return cues
+    return vf.build_cues(text, audio_duration)
 
 
 def write_srt(cues: list[dict], path: Path) -> None:
-    lines: list[str] = []
-    for index, cue in enumerate(cues, start=1):
-        lines.append(str(index))
-        lines.append(f"{format_srt_time(cue['start'])} --> {format_srt_time(cue['end'])}")
-        lines.append(cue["text"])
-        lines.append("")
-    path.write_text("\n".join(lines), encoding="utf-8")
+    vf.write_srt(cues, path)
 
 
 def choose_font(font_path: Path, size: int) -> ImageFont.FreeTypeFont:
-    candidates = [font_path, Path(r"C:\Windows\Fonts\msyh.ttc"), Path(r"C:\Windows\Fonts\simhei.ttf")]
-    for candidate in candidates:
-        if candidate.is_file():
-            try:
-                return ImageFont.truetype(str(candidate), size, index=0)
-            except OSError:
-                continue
-    raise FileNotFoundError("No usable Chinese TrueType font found")
+    return vf.choose_font(font_path, size)
 
 
 def draw_subtitle(image: Image.Image, text: str, font_path: Path, base_size: int) -> Image.Image:
-    width, height = image.size
-    rgba = image.convert("RGBA")
-    overlay = Image.new("RGBA", rgba.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    size = base_size
-    font = choose_font(font_path, size)
-    while True:
-        bbox = draw.textbbox((0, 0), text, font=font, stroke_width=1)
-        text_width = bbox[2] - bbox[0]
-        if text_width <= width * 0.88 or size <= 16:
-            break
-        size -= 2
-        font = choose_font(font_path, size)
-    text_width = bbox[2] - bbox[0]
-    text_height = bbox[3] - bbox[1]
-    x = (width - text_width) // 2 - bbox[0]
-    y = int(height * 0.84) - text_height // 2 - bbox[1]
-    pad_x, pad_y = 14, 8
-    draw.rounded_rectangle(
-        [x + bbox[0] - pad_x, y + bbox[1] - pad_y, x + bbox[2] + pad_x, y + bbox[3] + pad_y],
-        radius=8,
-        fill=(0, 0, 0, 155),
-    )
-    draw.text(
-        (x, y),
-        text,
-        font=font,
-        fill=(255, 255, 255, 255),
-        stroke_width=1,
-        stroke_fill=(0, 0, 0, 255),
-    )
-    return Image.alpha_composite(rgba, overlay).convert("RGB")
+    return vf.draw_subtitle(image, text, font_path, base_size)
 
 
 def run_tts(tts_script: Path, narration_path: Path, wav_path: Path, voice: str, rate: int) -> str:
@@ -183,23 +95,26 @@ def run_tts(tts_script: Path, narration_path: Path, wav_path: Path, voice: str, 
         "-Rate",
         str(rate),
     ]
-    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     if result.returncode != 0:
         raise RuntimeError(f"TTS failed ({result.returncode}): {result.stderr.strip() or result.stdout.strip()}")
-    if not wav_path.is_file():
+    if not wav_path.is_file() or wav_path.stat().st_size == 0:
         raise RuntimeError("TTS reported success but WAV was not created")
     return (result.stdout or "").strip()
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    vf.configure_utf8_stdio()
+    parser = argparse.ArgumentParser(
+        description="Stage 5 single-shot builder [仅开发者调试使用，正式流程请使用 enhance_final.py / video_factory.py]"
+    )
     parser.add_argument("--source", required=True)
     parser.add_argument("--narration", required=True)
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--temp-dir", required=True)
-    parser.add_argument("--voice", default="Microsoft Huihui Desktop")
+    parser.add_argument("--voice", default=vf.DEFAULT_VOICE)
     parser.add_argument("--rate", type=int, default=2)
-    parser.add_argument("--font", default=r"C:\Windows\Fonts\msyhbd.ttc")
+    parser.add_argument("--font", default=str(vf.DEFAULT_FONT))
     args = parser.parse_args()
 
     source = Path(args.source)
@@ -227,6 +142,8 @@ def main() -> int:
         if path.exists():
             raise FileExistsError(f"Refusing to overwrite: {path}")
 
+    ffmpeg = vf.find_ffmpeg()
+    vf.find_ffprobe()
     log_event(log_path, "start", source=str(source), narration=str(narration_path), output=str(mp4_path))
 
     narration = narration_path.read_text(encoding="utf-8").strip()
@@ -238,9 +155,14 @@ def main() -> int:
     log_event(log_path, "tts_done", wav=str(wav_path), bytes=wav_path.stat().st_size, stdout=tts_stdout)
 
     audio, sample_rate = read_wav_mono16(wav_path)
-    audio_duration = len(audio) / sample_rate
+    audio_duration = len(audio) / sample_rate if sample_rate else 0.0
     if audio_duration <= 0.1:
         raise ValueError("TTS audio is too short")
+    in_audio_64 = audio.astype(np.float64)
+    in_rms = float(math.sqrt(float(np.mean(in_audio_64 * in_audio_64)))) if in_audio_64.size else 0.0
+    in_peak = float(np.max(np.abs(in_audio_64))) if in_audio_64.size else 0.0
+    if in_rms < 0.005 or in_peak < 0.05:
+        raise ValueError(f"Input TTS audio looks silent (rms={in_rms}, peak={in_peak})")
 
     video_info = probe_video(source)
     fps: Fraction = video_info["fps"]
@@ -251,7 +173,7 @@ def main() -> int:
     final_duration = target_frames / fps_float
 
     cues = build_cues(narration, audio_duration)
-    write_srt(cues, srt_path)
+    vf.validate_cues(cues, audio_duration, "stage5")
     log_event(
         log_path,
         "timing",
@@ -265,133 +187,202 @@ def main() -> int:
 
     preview_index = max(0, min(target_frames - 1, int(((cues[0]["start"] + cues[0]["end"]) / 2) * fps_float)))
     font_size = max(22, int(height * 0.07))
+    target_samples = int(round(final_duration * sample_rate))
+    if len(audio) < target_samples:
+        audio = np.pad(audio, (0, target_samples - len(audio)))
+    else:
+        audio = audio[:target_samples]
 
-    container = av.open(str(mp4_path), mode="w", format="mp4")
+    stamp = f"{os.getpid()}_{uuid.uuid4().hex[:8]}"
+    stage_dir = out_dir / f".staging_stage5_{stamp}"
+    stage_dir.mkdir(parents=True, exist_ok=False)
+    padded_wav = temp_dir / f"voice_padded_{stamp}.wav"
+    stage_srt = stage_dir / "final.srt"
+    stage_mp4 = stage_dir / "final_with_voice_subs.mp4"
+    stage_result = stage_dir / "build_result.json"
+    fps_arg = f"{fps.numerator}/{fps.denominator}" if isinstance(fps, Fraction) and fps.denominator != 1 else str(int(fps) if isinstance(fps, Fraction) else fps)
+
+    dec_proc: subprocess.Popen | None = None
+    enc_proc: subprocess.Popen | None = None
     try:
-        video_out = container.add_stream("libx264", rate=fps)
-        video_out.width = width
-        video_out.height = height
-        video_out.pix_fmt = "yuv420p"
-        video_out.options = {"crf": "18", "preset": "medium"}
+        write_srt(cues, stage_srt)
+        pcm16 = np.clip(np.round(audio * 32768.0), -32768, 32767).astype("<i2")
+        with wave.open(str(padded_wav), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(pcm16.tobytes())
 
-        audio_out = container.add_stream("aac", rate=sample_rate)
-        audio_out.layout = "mono"
-        audio_out.bit_rate = 192_000
-
-        source_container = av.open(str(source))
+        dec_proc = subprocess.Popen(
+            [str(ffmpeg), "-v", "error", "-i", str(source), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        enc_proc = subprocess.Popen(
+            [
+                str(ffmpeg),
+                "-y",
+                "-v",
+                "error",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgb24",
+                "-s",
+                f"{width}x{height}",
+                "-r",
+                fps_arg,
+                "-i",
+                "pipe:0",
+                "-i",
+                str(padded_wav),
+                "-frames:v",
+                str(target_frames),
+                "-c:v",
+                "libx264",
+                "-crf",
+                "18",
+                "-preset",
+                "medium",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+                "-ac",
+                "1",
+                "-movflags",
+                "+faststart",
+                str(stage_mp4),
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+        assert dec_proc.stdout is not None and enc_proc.stdin is not None
+        frame_bytes = width * height * 3
+        overlay_cache: dict[str, Image.Image] = {}
+        last_image: Image.Image | None = None
+        source_eof = False
         try:
-            frame_iterator = source_container.decode(video=0)
-            last_image: Image.Image | None = None
             for index in range(target_frames):
-                try:
-                    frame = next(frame_iterator)
-                    image = frame.to_image().convert("RGB")
-                    last_image = image
-                except StopIteration:
-                    if last_image is None:
-                        raise RuntimeError("Source video has no decodable frames")
+                if not source_eof:
+                    raw_frame = vf._read_exact(dec_proc.stdout, frame_bytes)
+                    if len(raw_frame) == frame_bytes:
+                        image = Image.frombytes("RGB", (width, height), raw_frame)
+                        last_image = image
+                    else:
+                        source_eof = True
+                        if last_image is None:
+                            raise RuntimeError("Source video has no decodable frames")
+                        image = last_image.copy()
+                else:
+                    assert last_image is not None
                     image = last_image.copy()
 
                 timestamp = index / fps_float
                 active = next((cue for cue in cues if cue["start"] <= timestamp <= cue["end"]), None)
                 if active is not None:
-                    image = draw_subtitle(image, active["text"], font_path, font_size)
+                    sub_text = active["text"]
+                    overlay = overlay_cache.get(sub_text)
+                    if overlay is None:
+                        overlay = vf.render_subtitle_overlay((width, height), sub_text, font_path, font_size)
+                        overlay_cache[sub_text] = overlay
+                    image = Image.alpha_composite(image.convert("RGBA"), overlay).convert("RGB")
 
                 if index == preview_index:
                     image.save(preview_path, format="PNG")
-
-                out_frame = av.VideoFrame.from_image(image)
-                out_frame.pts = index
-                out_frame.time_base = Fraction(1, 1) / fps
-                for packet in video_out.encode(out_frame):
-                    container.mux(packet)
+                enc_proc.stdin.write(image.tobytes())
+            enc_proc.stdin.close()
         finally:
-            source_container.close()
+            if dec_proc.stdout is not None:
+                dec_proc.stdout.close()
 
-        for packet in video_out.encode():
-            container.mux(packet)
+        dec_stderr, enc_stderr = vf._drain_pipes_and_wait((dec_proc, 60), (enc_proc, 180))
+        dec_rc = dec_proc.returncode
+        enc_rc = enc_proc.returncode
+        if dec_rc != 0:
+            raise RuntimeError(f"FFmpeg decode failed ({dec_rc}): {dec_stderr.strip()}")
+        if enc_rc != 0:
+            raise RuntimeError(f"FFmpeg encode failed ({enc_rc}): {enc_stderr.strip()}")
 
-        target_samples = int(round(final_duration * sample_rate))
-        if len(audio) < target_samples:
-            audio = np.pad(audio, (0, target_samples - len(audio)))
-        else:
-            audio = audio[:target_samples]
+        a_stats = vf.audio_stats(stage_mp4)
+        if a_stats["rms"] < 0.005 or a_stats["peak"] < 0.05:
+            raise ValueError(f"Output audio looks silent (rms={a_stats['rms']}, peak={a_stats['peak']})")
+        meta = vf._run_ffprobe_json(
+            ["-show_entries", "stream=codec_type,codec_name,sample_rate", "-show_entries", "format=duration", str(stage_mp4)]
+        )
+        v_codec = ""
+        a_codec = ""
+        for st in meta.get("streams") or []:
+            if st.get("codec_type") == "video" and not v_codec:
+                v_codec = str(st.get("codec_name") or "")
+            elif st.get("codec_type") == "audio" and not a_codec:
+                a_codec = str(st.get("codec_name") or "")
+        output_duration = float((meta.get("format") or {}).get("duration") or a_stats["duration"] or 0.0)
 
-        for start in range(0, len(audio), 1024):
-            chunk = audio[start : start + 1024]
-            if len(chunk) < 1024:
-                chunk = np.pad(chunk, (0, 1024 - len(chunk)))
-            audio_frame = av.AudioFrame.from_ndarray(
-                chunk.reshape(1, -1).astype(np.float32),
-                format="fltp",
-                layout="mono",
-            )
-            audio_frame.sample_rate = sample_rate
-            audio_frame.pts = start
-            audio_frame.time_base = Fraction(1, sample_rate)
-            for packet in audio_out.encode(audio_frame):
-                container.mux(packet)
-        for packet in audio_out.encode():
-            container.mux(packet)
+        result = {
+            "status": "ok",
+            "created_at": now_iso(),
+            "source": str(source),
+            "source_video_duration": video_info["duration"],
+            "narration": narration,
+            "voice": args.voice,
+            "speech_rate": args.rate,
+            "tts_wav": str(wav_path),
+            "tts_wav_bytes": wav_path.stat().st_size,
+            "audio_duration": audio_duration,
+            "final_duration": output_duration,
+            "fps": str(fps),
+            "width": width,
+            "height": height,
+            "video_codec": v_codec,
+            "audio_codec": a_codec,
+            "audio_sample_rate": a_stats["sample_rate"],
+            "audio_rms": a_stats["rms"],
+            "audio_peak": a_stats["peak"],
+            "audio_samples": a_stats["samples"],
+            "srt": str(srt_path),
+            "mp4": str(mp4_path),
+            "mp4_bytes": stage_mp4.stat().st_size,
+            "mp4_sha256": sha256_file(stage_mp4),
+            "preview": str(preview_path),
+            "cues": cues,
+        }
+        vf.write_json(stage_result, result)
+        for p in (srt_path, mp4_path, result_path):
+            if p.exists():
+                raise FileExistsError(f"Refusing to overwrite: {p}")
+        os.replace(stage_srt, srt_path)
+        os.replace(stage_mp4, mp4_path)
+        os.replace(stage_result, result_path)
+        shutil.rmtree(stage_dir, ignore_errors=True)
+        log_event(log_path, "done", result=result)
+        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+        return 0
+    except BaseException:
+        vf.terminate_and_kill_process(dec_proc, term_timeout=2.0, kill_timeout=2.0)
+        vf.terminate_and_kill_process(enc_proc, term_timeout=2.0, kill_timeout=2.0)
+        shutil.rmtree(stage_dir, ignore_errors=True)
+        raise
     finally:
-        container.close()
-
-    with av.open(str(mp4_path)) as output:
-        video_stream = output.streams.video[0]
-        audio_stream = output.streams.audio[0]
-        output_duration = float(output.duration / av.time_base) if output.duration is not None else 0.0
-        audio_rms = 0.0
-        audio_peak = 0.0
-        audio_samples = 0
-        audio_sum_squares = 0.0
-        for audio_frame in output.decode(audio=0):
-            samples = audio_frame.to_ndarray().astype(np.float64)
-            if samples.size:
-                audio_samples += samples.size
-                audio_sum_squares += float(np.sum(samples * samples))
-                audio_peak = max(audio_peak, float(np.max(np.abs(samples))))
-        if audio_samples:
-            audio_rms = float(np.sqrt(audio_sum_squares / audio_samples))
-        if audio_rms < 0.005 or audio_peak < 0.05:
-            raise ValueError(f"Output audio looks silent (rms={audio_rms}, peak={audio_peak})")
-
-    result = {
-        "status": "ok",
-        "created_at": now_iso(),
-        "source": str(source),
-        "source_video_duration": video_info["duration"],
-        "narration": narration,
-        "voice": args.voice,
-        "speech_rate": args.rate,
-        "tts_wav": str(wav_path),
-        "tts_wav_bytes": wav_path.stat().st_size,
-        "audio_duration": audio_duration,
-        "final_duration": output_duration,
-        "fps": str(fps),
-        "width": width,
-        "height": height,
-        "video_codec": video_stream.codec_context.name,
-        "audio_codec": audio_stream.codec_context.name,
-        "audio_sample_rate": audio_stream.sample_rate,
-        "audio_rms": audio_rms,
-        "audio_peak": audio_peak,
-        "audio_samples": audio_samples,
-        "srt": str(srt_path),
-        "mp4": str(mp4_path),
-        "mp4_bytes": mp4_path.stat().st_size,
-        "mp4_sha256": sha256_file(mp4_path),
-        "preview": str(preview_path),
-        "cues": cues,
-    }
-    result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    log_event(log_path, "done", result=result)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0
+        for p in (dec_proc, enc_proc):
+            if p is not None:
+                vf.close_handles_independently(getattr(p, "stdin", None), getattr(p, "stdout", None), getattr(p, "stderr", None))
+        try:
+            padded_wav.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":
     try:
-        raise SystemExit(main())
+        with vf._sigbreak_to_keyboard_interrupt():
+            raise SystemExit(main())
+    except KeyboardInterrupt:
+        print("ERROR: Interrupted by user", file=sys.stderr)
+        raise SystemExit(130)
     except Exception as exc:
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
         raise

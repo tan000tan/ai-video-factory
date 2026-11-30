@@ -1,106 +1,112 @@
-# AI 视频工厂
+# Agensi AI 视频工厂 V0.1（ai-video-factory）
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
 ![Model](https://img.shields.io/badge/Model-Wan2.1%20T2V%201.3B-orange)
 ![ComfyUI](https://img.shields.io/badge/ComfyUI-0.42.1%20Portable-yellow)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-9.0.2-green)
-![GPU](https://img.shields.io/badge/Tested%20on-RTX%205060%20Laptop%208GB-red?logo=nvidia)
-![Status](https://img.shields.io/badge/阶段-1~27%20完成%20%2B%20用户手册%20v1.0-success)
+![License](https://img.shields.io/badge/License-MIT-brightgreen)
+![ReleaseTier](https://img.shields.io/badge/Status-V0.1%20Level%202%20Community%20Beta-yellow)
 
-**从中文小故事到成片 MP4 的全本地流水线**：剧本 → 分镜 → Wan2.1 逐镜头生成 → SAPI 配音 → 字幕烧录 → FFmpeg 拼接 → 自动技术检查 → 画质增强。
+> **版本定位声明（`OD-R2-09`）**：当前 V0.1 为 **Level 2 社区测试版**——已完成多轮内部交叉审计、全量离线单测/对抗测试及基于 FFmpeg/FFprobe 的真实媒体基准测试（零 PyAV），尚未经过外部独立第三方 Level 3 审计，亦待冻结后在真机 GPU 上执行最终端到端回归。
+
+**从中文小故事到成片 MP4 的全本地流水线**：剧本 → 规则分镜 → Wan2.1 逐镜头生成 → SAPI 配音 → 字幕烧录 → FFmpeg 拼接 → 自动技术检查 → 可选 RIFE 48fps 增强。
 
 ```text
-project.json
-   │
-   ▼
-video_factory.py（分镜拆分 → ComfyUI + Wan2.1 逐镜头生成）
-   │
-   ▼
-stage5_build.py（SAPI 中文旁白 + 字幕）
-   │
-   ▼
-FFmpeg 拼接 ──► final.mp4 ──► 自动技术检查（doctor / 回归）
-   │
-   ▼
-enhance_final.py（降噪锐化 + RIFE 补帧 48fps 增强链）
+剧本 (script.md) ──► new_project.py (正则+词表规则分镜，非 LLM) ──► project.json (+ validate)
+                                                                          │
+                                                                          ▼
+video_factory.py（SAPI TTS 预检 → ComfyUI + Wan2.1 逐镜头生成 → 字幕烧录 → FFmpeg CFR 拼接）
+                                                                          │
+                                                                          ▼
+                   final.mp4 + final.srt + manifest.json（时间轴与音画门禁）
+                                                                          │
+                                                                          ▼
+                 enhance_final.py（推荐可选后处理：hqdn3d/unsharp + RIFE 16→48fps 插帧）
+
+  注：scripts/stage5_build.py 仅保留用于开发者单镜头独立调试，不作为普通用户正式主流程。
 ```
 
-**全程本地运行：不联网、不付费、无云端 API、不自动下载任何东西。**
+**全程本地运行：不联网、不付费、无云端 API、不自动下载任何大型模型或软件；生产脚本仅通过外部 `ffmpeg.exe` / `ffprobe.exe` 子进程处理媒体，绝不在 Python 进程内导入 PyAV (`av`)。**
 
 ---
 
 ## 🚀 快速开始
 
-> 详细分步教程（面向不写代码的用户）见 **[docs/用户使用说明.md](docs/用户使用说明.md)**——七章 + 速查表，所有命令均经实跑验证。
+> 完整零基础安装、依赖下载校验、国内镜像与故障排查见 **[使用说明.md](使用说明.md)**。以下命令中的 `$py` 均指向 `tools\ComfyUI_windows_portable\python_embeded\python.exe`（建议加 `-B` 禁止写入 `.pyc`）。
 
 ```powershell
-# 1) 环境体检（只读，不启动生成）
-& $py -B scripts\video_factory.py doctor --project projects\<你的项目>\project.json
+# 1) 只读环境自检（标准库实现，输出默认自动脱敏用户目录）
+& $py -B scripts\check_environment.py --root . --json
 
-# 2) 新建项目（生成 project.json 骨架）
-& $py -B scripts\new_project.py
+# 2) 运行时体检（检查模型、GPU CUDA、FFmpeg 与字体）
+& $py -B scripts\video_factory.py doctor --root .
 
-# 3) 校验任务定义
-& $py -B scripts\video_factory.py validate --project projects\<你的项目>\project.json
+# 3) 新建项目（规则驱动分镜：默认 832x480 / 30 步 / 33 帧 / 最大 20 镜）
+& $py -B scripts\new_project.py --root . --name "项目标题" --script-file path\to\story.md --id <你的项目>
 
-# 4) 端到端生成（支持失败恢复）
-& $py -B scripts\video_factory.py run --project projects\<你的项目>\project.json
+# 4) 校验任务定义
+& $py -B scripts\video_factory.py validate --root . --project projects\<你的项目>\project.json
 
-# 5) 画质增强：降噪锐化 + RIFE 补帧至 48fps
-& $py -B scripts\enhance_final.py --input output\<项目>\final.mp4
+# 5) 端到端生成（默认 --timeout 1800；--out-dir 与 --temp-dir 均必须为全新目录）
+& $py -B scripts\video_factory.py run --root . --project projects\<你的项目>\project.json --out-dir output\<你的项目>_out --temp-dir temp\<你的项目>_tmp
+
+# 6) 断点续跑（复用已校验缓存片段；若改过 project.json 或上次落盘中断，传 --rebuild-final 归档重编）
+& $py -B scripts\video_factory.py resume --root . --project projects\<你的项目>\project.json --out-dir output\<你的项目>_out --temp-dir temp\<你的项目>_tmp2
+
+# 7) 画质增强（可选）：降噪锐化 + RIFE 光流插帧（16fps → 48fps）
+& $py -B scripts\enhance_final.py --root . --final output\<你的项目>_out\final.mp4 --out-dir output\<你的项目>_enhanced48fps
 ```
 
-失败后重跑 `run` 即可 `resume`：复用已校验镜头，只补缺失镜头，绝不覆盖已完成的 `final.mp4`。
+---
 
-## ✨ 核心特性
+## ⚙️ V0.1 统一默认参数基准（SSOT）
 
-- **多镜头流水线**：project.json 声明分镜，逐镜头生成后自动拼接
-- **失败恢复（resume）**：全缓存命中时秒级恢复（实测 2.8s）
-- **本地中文配音**：Windows SAPI 合成旁白，字幕烧录
-- **画质增强链**：降噪 + 锐化 + RIFE 插帧（24→48fps），一条命令完成
-- **自动化验收**：doctor 环境体检、validate 任务校验、成片技术检查
-- **安全规则**：默认不覆盖/不删除已有文件；API Key 永不入库
+所有默认参数由 `scripts/vf_ssot.py` 统一收敛（`new_project.py`、`video_factory.py`、`config/settings.example.json` 保持完全一致）：
 
-## 🔬 实验结论（同轴 A/B 六轮实测，seed 12345）
+- **默认分辨率**：`832x480`（8GB 显存吃紧时可手动降为 `640x368`）
+- **默认扩散步数 / CFG / 尾留白**：`30` 步 / `cfg=6.0` / `tail_padding=0.25s`
+- **默认超时期限**：`--timeout 1800` 秒（实测 `832x480 / 30 步` 下约 **`6.0–7.9 秒/帧`**，单镜头 65 帧约 6.5–8.5 分钟）
+- **单镜头帧数约束**：满足 `4n+1`（`9..129`），**软告警 `81f`**，V0.1 **硬上限 `129f`**
+- **单项目最大镜头数**：**`20` 镜**（默认拆分为 `4` 镜）
+- **分镜机制说明**：`new_project.py` 采用**纯规则与词表匹配**实现中文句段切分与保守英文视觉提示词生成，**不是本地大语言模型（No LLM）**；请用户在运行前审阅生成的 `project.json`。
+- **字幕字体策略**：优先探测系统已安装的开源静态字体 `Noto Sans SC Bold`（`SIL OFL-1.1`），若缺失则回退至系统字体（如 `msyhbd.ttc`）并打印提示；严格拦截 UNC 网络路径。
 
-| 实验 | 结论 |
-|---|---|
-| fix1 | 修好画风连续性与人物动作稳定性 |
-| fix2 | "水保持手中"属于模型自身行为，提示词只能引导 |
-| **fix3** | **832×480 / 30 步 = 当前最佳画质基准**（已固化为默认参数） |
-| fix5 | 光线措辞极其敏感："filtering through trees" 会导致整体暗调崩坏 |
-| fix6 | "托水至胸"会被 1.3B 模型渲染成起身+构图丢失——部分目标在提示词空间**不可达** |
-
-性能实测：边际约 6.0–6.7 s/帧，单镜头 61 帧全程 375–405 s，显存峰值全程未溢出（8 GB）。
+---
 
 ## 📁 仓库内容
 
 ```text
 ai-video-factory/
-├─ scripts/            流水线核心
-│  ├─ video_factory.py    主流水线（run / resume / doctor / validate）
-│  ├─ new_project.py      新项目脚手架
-│  ├─ enhance_final.py    增强链（降噪锐化 + RIFE 48fps）
-│  ├─ check_environment.py 环境检查（纯标准库）
-│  └─ stage5_build.py / stage5_synthesize.ps1  配音字幕
-├─ config/             settings.example.json + 提示词模板（剧情拆分/分镜生成）
-├─ docs/               全部阶段报告（阶段1~27）+ 用户使用说明.md + 运行指南.md
-├─ samples/            3 个 project.json 任务定义示例
-├─ tests/              测试
+├─ scripts/
+│  ├─ vf_ssot.py                单一可信参数常量 (SSOT)
+│  ├─ video_factory.py          主流水线（run / resume / doctor / validate）
+│  ├─ new_project.py            规则分镜建项脚手架（非 LLM）
+│  ├─ enhance_final.py          画质增强链（降噪锐化 + RIFE 16→48fps）
+│  ├─ check_environment.py      只读环境检查（纯标准库，默认路径脱敏）
+│  ├─ stage5_synthesize.ps1     Windows SAPI 原子配音脚本
+│  └─ stage5_build.py           [仅开发者调试] 单镜头后制脚本
+├─ config/                      settings.example.json + 提示词模板
+├─ samples/                     任务定义示例
+├─ tests/                       离线单测、对抗测试与 L2 真实媒体基准测试
+├─ LICENSE                      MIT 开源协议（Copyright (c) 2026 tan000tan）
+├─ THIRD_PARTY_NOTICES.md       第三方组件许可证与免责声明
+├─ 使用说明.md                  完整普通用户安装、配置与排障手册
 └─ README.md
 ```
 
-## 🧰 未入库部分（需自备）
+---
 
-本仓库是本机工作副本导出的**代码与文档子集**，因此**不能直接开跑**，需按 [docs/运行指南.md](docs/运行指南.md) 自备：
+## 🧰 未入库部分（需按手册自备）
 
-- `models/` — Wan2.1 T2V-1.3B 三模型（diffusion_models / text_encoders / vae）
-- `tools/` — ComfyUI 0.42.1 便携版 与 FFmpeg 9.0.2 便携版
-- `output/`、`temp/`、`logs/`、运行期 `projects/` 产物目录
+本仓遵循**双轨分离原则**，不包含外部大型工具与模型权重。请按 [使用说明.md](使用说明.md) 自行下载放置：
 
-`docs/` 中的报告保留本机绝对路径与原始验收数据，未做改写。
+- `models/` — Wan2.1 T2V 1.3B 扩散模型、UMT5-XXL 文本编码器、Wan VAE（共约 9.83 GB）
+- `tools/` — ComfyUI 0.42.1 便携版、FFmpeg 9.0.2 便携版、可选 RIFE `rife-ncnn-vulkan-20221029-windows`
+- `output/`、`temp/`、`logs/`、`backups/` 及本地密钥配置 `config/settings.json`
+
+---
 
 ## 📄 许可与声明
 
-- 代码与文档保留所有权利，供学习交流。
-- Wan2.1 / ComfyUI / FFmpeg 各自遵循其原始许可证；商用前请逐个核实。
+- **本项目源码**：采用 **[MIT License](LICENSE)**（Copyright © 2026 tan000tan）。
+- **第三方依赖与模型**：ComfyUI（GPL-3.0）、FFmpeg（GPL-3.0 外部子进程）、RIFE（MIT）、PyTorch/CUDA、Noto Sans SC（OFL-1.1）及 Wan2.1 权重各自遵循其原始许可证，详情必读 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**。

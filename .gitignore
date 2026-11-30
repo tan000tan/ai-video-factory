@@ -1,27 +1,60 @@
-# 运行时与大体积产物（不入库）
-models/
+# 忽略大型二进制工具、模型权重、生成输出及临时文件
 tools/
+models/
 output/
 temp/
-backups/
 logs/
-projects/
+dist/
+
+# 忽略工作区内部脚本与系统配置残留
 __pycache__/
 *.pyc
 *.pyo
-
-# 本地配置：只提交 settings.example.json
+*.pyd
+*.bak
+*.bak.*
+*.tmp
+*.log
+*.jsonl
 config/settings.json
 config/settings.local.json
-
-# 媒体产物
-*.mp4
-*.wav
-*.mp3
-*.srt.generated
-
-# 编辑器/系统
+backups/
+projects/
 .vscode/
 .idea/
 Thumbs.db
 desktop.ini
+*.srt.generated
+
+# 忽略历史隔离、嵌套工作区与审计报告目录（防 COM1/超长路径阻塞）
+AI视频工厂-Agensi-V0.1-独立开发/
+AI视频工厂-Agensi-V0.1-交付/
+AI视频工厂-Agensi-V0.1-完整整改/
+reports/
+
+# 忽略本地字体文件与大型媒体文件
+*.ttf
+*.ttc
+*.otf
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+
+# 保留版本控制的文档与示例项目结构
+!projects/*/script.md
+!projects/*/project.json
+!docs/
+!使用说明.md
+!README.md

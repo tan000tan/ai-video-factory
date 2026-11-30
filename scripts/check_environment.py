@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import argparse
-import getpass
 import json
 import os
 import platform
@@ -31,31 +30,51 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(r"D:\AI视频工厂")
+
+def get_project_root(cli_root: str | None = None) -> Path:
+    if cli_root:
+        p = Path(cli_root).expanduser().resolve()
+        if not p.is_dir():
+            raise FileNotFoundError(f"指定的 --root 目录不存在: {cli_root}")
+        return p
+    env_val = os.environ.get("AI_VIDEO_FACTORY_ROOT")
+    if env_val and env_val.strip():
+        p = Path(env_val.strip()).expanduser().resolve()
+        if not p.is_dir():
+            raise FileNotFoundError(f"AI_VIDEO_FACTORY_ROOT 目录不存在: {env_val}")
+        return p
+    return Path(__file__).resolve().parent.parent
+
+
+def setup_paths(cli_root: str | None = None) -> Path:
+    global PROJECT_ROOT, EXPECTED_DIRS, EXPECTED_FILES
+    PROJECT_ROOT = get_project_root(cli_root)
+    EXPECTED_DIRS = [
+        PROJECT_ROOT,
+        PROJECT_ROOT / "config",
+        PROJECT_ROOT / "config" / "prompts",
+        PROJECT_ROOT / "scripts",
+        PROJECT_ROOT / "projects",
+        PROJECT_ROOT / "models",
+        PROJECT_ROOT / "output",
+        PROJECT_ROOT / "logs",
+        PROJECT_ROOT / "temp",
+    ]
+    EXPECTED_FILES = [
+        PROJECT_ROOT / "README.md",
+        PROJECT_ROOT / "config" / "settings.example.json",
+        PROJECT_ROOT / "config" / "prompts" / "剧情拆分模板.md",
+        PROJECT_ROOT / "config" / "prompts" / "分镜生成模板.md",
+        PROJECT_ROOT / "scripts" / "check_environment.py",
+    ]
+    return PROJECT_ROOT
+
+
+PROJECT_ROOT = get_project_root()
 TIMEOUT_SECONDS = 10
-
-EXPECTED_DIRS = [
-    PROJECT_ROOT,
-    PROJECT_ROOT / "config",
-    PROJECT_ROOT / "config" / "prompts",
-    PROJECT_ROOT / "scripts",
-    PROJECT_ROOT / "projects",
-    PROJECT_ROOT / "models",
-    PROJECT_ROOT / "output",
-    PROJECT_ROOT / "logs",
-    PROJECT_ROOT / "temp",
-    PROJECT_ROOT / "docs",
-]
-
-EXPECTED_FILES = [
-    PROJECT_ROOT / "README.md",
-    PROJECT_ROOT / "config" / "settings.example.json",
-    PROJECT_ROOT / "config" / "prompts" / "剧情拆分模板.md",
-    PROJECT_ROOT / "config" / "prompts" / "分镜生成模板.md",
-    PROJECT_ROOT / "scripts" / "check_environment.py",
-    PROJECT_ROOT / "docs" / "环境检查报告.md",
-    PROJECT_ROOT / "docs" / "后续安装计划.md",
-]
+EXPECTED_DIRS: list[Path] = []
+EXPECTED_FILES: list[Path] = []
+setup_paths()
 
 
 def _resolve_command(command: list[str]) -> list[str] | None:
@@ -85,6 +104,8 @@ def run_cmd(command: list[str], timeout: int = TIMEOUT_SECONDS) -> dict[str, Any
             resolved,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             shell=False,
         )
@@ -206,8 +227,9 @@ def check_project() -> dict[str, Any]:
             except OSError:
                 pass
         files.append(entry)
+    anchor_path = Path(PROJECT_ROOT.drive + "\\") if PROJECT_ROOT.drive else Path(PROJECT_ROOT.anchor or "/")
     try:
-        writable = os.access(PROJECT_ROOT if root_exists else Path("D:\\"), os.W_OK)
+        writable = os.access(PROJECT_ROOT if root_exists else anchor_path, os.W_OK)
     except OSError:
         writable = None
     return {
@@ -220,9 +242,11 @@ def check_project() -> dict[str, Any]:
 
 
 def check_disk() -> dict[str, Any]:
+    disk_target = Path(PROJECT_ROOT.drive + "\\") if PROJECT_ROOT.drive else PROJECT_ROOT
     try:
-        usage = shutil.disk_usage("D:\\")
+        usage = shutil.disk_usage(disk_target)
         return {
+            "drive": str(disk_target),
             "total_bytes": usage.total,
             "used_bytes": usage.used,
             "free_bytes": usage.free,
@@ -230,6 +254,7 @@ def check_disk() -> dict[str, Any]:
         }
     except OSError as exc:
         return {
+            "drive": str(disk_target),
             "total_bytes": None,
             "used_bytes": None,
             "free_bytes": None,
@@ -240,9 +265,16 @@ def check_disk() -> dict[str, Any]:
 def check_gpu() -> dict[str, Any]:
     info: dict[str, Any] = {
         "available": False,
+        "nvidia_smi_ok": False,
         "path": None,
         "gpus": [],
         "cuda_version": None,
+        "torch_cuda_available": False,
+        "torch_version": None,
+        "torch_cuda_build": None,
+        "torch_device_count": 0,
+        "torch_device_name": None,
+        "torch_error": None,
         "error": None,
     }
     path = shutil.which("nvidia-smi")
@@ -253,36 +285,64 @@ def check_gpu() -> dict[str, Any]:
     info["path"] = path
     if not path:
         info["error"] = "未找到 nvidia-smi"
-        return info
-
-    query = [
-        path,
-        "--query-gpu=name,memory.total,memory.used,driver_version,temperature.gpu",
-        "--format=csv,noheader,nounits",
-    ]
-    result = run_cmd(query)
-    if result["ok"]:
-        info["available"] = True
-        for line in result["output"].splitlines():
-            parts = [part.strip() for part in line.split(",")]
-            if len(parts) >= 5:
-                info["gpus"].append(
-                    {
-                        "name": parts[0],
-                        "memory_total_mib": parts[1],
-                        "memory_used_mib": parts[2],
-                        "driver_version": parts[3],
-                        "temperature_c": parts[4],
-                    }
-                )
     else:
-        info["error"] = result["error"]
+        query = [
+            path,
+            "--query-gpu=name,memory.total,memory.used,driver_version,temperature.gpu",
+            "--format=csv,noheader,nounits",
+        ]
+        result = run_cmd(query)
+        if result["ok"]:
+            info["nvidia_smi_ok"] = True
+            for line in result["output"].splitlines():
+                parts = [part.strip() for part in line.split(",")]
+                if len(parts) >= 5:
+                    info["gpus"].append(
+                        {
+                            "name": parts[0],
+                            "memory_total_mib": parts[1],
+                            "memory_used_mib": parts[2],
+                            "driver_version": parts[3],
+                            "temperature_c": parts[4],
+                        }
+                    )
+        else:
+            info["error"] = result["error"]
 
-    full = run_cmd([path])
-    if full["ok"]:
-        match = re.search(r"CUDA Version:\s*([0-9.]+)", full["output"])
-        if match:
-            info["cuda_version"] = match.group(1)
+        full = run_cmd([path])
+        if full["ok"]:
+            match = re.search(r"CUDA Version:\s*([0-9.]+)", full["output"])
+            if match:
+                info["cuda_version"] = match.group(1)
+
+    emb_py = PROJECT_ROOT / "tools" / "ComfyUI_windows_portable" / "python_embeded" / "python.exe"
+    probe_py = emb_py if (emb_py.is_file() and emb_py.stat().st_size > 1024) else Path(sys.executable)
+    cuda_code = (
+        "import json, torch; "
+        "ok = bool(torch.cuda.is_available()); "
+        "cnt = int(torch.cuda.device_count()) if ok else 0; "
+        "print(json.dumps({'torch_version': getattr(torch, '__version__', None), "
+        "'cuda_build': getattr(getattr(torch, 'version', None), 'cuda', None), "
+        "'cuda_available': ok, 'device_count': cnt, "
+        "'device_name': torch.cuda.get_device_name(0) if (ok and cnt > 0) else None}))"
+    )
+    cuda_res = run_cmd([str(probe_py), "-B", "-c", cuda_code], timeout=20)
+    if cuda_res["ok"]:
+        try:
+            parsed = json.loads((cuda_res["output"] or "").splitlines()[-1])
+            info["torch_cuda_available"] = bool(parsed.get("cuda_available"))
+            info["torch_version"] = parsed.get("torch_version")
+            info["torch_cuda_build"] = parsed.get("cuda_build")
+            info["torch_device_count"] = int(parsed.get("device_count") or 0)
+            info["torch_device_name"] = parsed.get("device_name")
+        except (ValueError, IndexError) as exc:
+            info["torch_error"] = f"CUDA 探测解析失败: {exc}"
+    else:
+        info["torch_error"] = cuda_res["error"]
+
+    info["available"] = bool(info["nvidia_smi_ok"] and info["torch_cuda_available"] and info["torch_device_count"] > 0)
+    if info["nvidia_smi_ok"] and not info["torch_cuda_available"] and not info["error"]:
+        info["error"] = "nvidia-smi 正常，但 PyTorch CUDA 不可用"
     return info
 
 
@@ -336,15 +396,15 @@ def check_vscode() -> dict[str, Any]:
 
 def check_idea() -> dict[str, Any]:
     candidates: list[Path] = []
-    idea_base = Path(r"D:\IDEA")
+    drive_root = Path(PROJECT_ROOT.drive + "\\") if PROJECT_ROOT.drive else Path(PROJECT_ROOT.anchor or "/")
+    idea_base = drive_root / "IDEA"
     if idea_base.is_dir():
         try:
             candidates.extend(sorted(idea_base.glob("*/product-info.json")))
         except OSError:
             pass
-    candidates.append(
-        Path(r"C:\Program Files\JetBrains\IntelliJ IDEA\product-info.json")
-    )
+    program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+    candidates.append(program_files / "JetBrains" / "IntelliJ IDEA" / "product-info.json")
     for path in candidates:
         if path.is_file():
             data = read_json_object(path) or {}
@@ -365,18 +425,19 @@ def check_idea() -> dict[str, Any]:
 
 
 def check_comfyui() -> dict[str, Any]:
+    drive_root = Path(PROJECT_ROOT.drive + "\\") if PROJECT_ROOT.drive else Path(PROJECT_ROOT.anchor or "/")
     candidates = [
         PROJECT_ROOT / "ComfyUI",
-        Path(r"D:\ComfyUI"),
-        Path(r"D:\AI\ComfyUI"),
-        Path(r"D:\项目\ComfyUI"),
+        PROJECT_ROOT / "tools" / "ComfyUI_windows_portable" / "ComfyUI",
+        drive_root / "ComfyUI",
+        drive_root / "AI" / "ComfyUI",
         Path.home() / "ComfyUI",
     ]
     found: list[str] = []
     for path in candidates:
         if path.is_dir() and str(path) not in found:
             found.append(str(path))
-    for base in (Path("D:/"), Path("D:/项目")):
+    for base in (PROJECT_ROOT, drive_root):
         try:
             if base.is_dir():
                 for child in base.iterdir():
@@ -391,7 +452,7 @@ def check_comfyui() -> dict[str, Any]:
     return {
         "available": bool(found),
         "paths": found,
-        "note": "仅检查常见目录与 D 盘顶层，未做全盘扫描",
+        "note": "仅检查项目目录与当前磁盘顶层，未做全盘扫描",
     }
 
 
@@ -413,16 +474,27 @@ def check_tools(python_info: dict[str, Any]) -> list[dict[str, Any]]:
         ("pnpm", "pnpm", ["pnpm", "--version"]),
     ]
     for display_name, executable, command in commands:
-        path = shutil.which(executable)
+        path = None
+        note = ""
+        resolved_cmd = command
+        if executable in ("ffmpeg", "ffprobe"):
+            tools_ffmpeg = PROJECT_ROOT / "tools" / "ffmpeg"
+            local_bins = sorted(tools_ffmpeg.glob(f"**/{executable}.exe")) if tools_ffmpeg.is_dir() else []
+            if local_bins:
+                path = str(local_bins[0])
+                resolved_cmd = [path, *command[1:]]
+                note = "使用项目便携工具目录"
+        if not path:
+            path = shutil.which(executable)
         entry: dict[str, Any] = {
             "name": display_name,
             "available": bool(path),
             "path": path,
             "version": None,
-            "note": "",
+            "note": note,
         }
         if path:
-            result = run_cmd(command)
+            result = run_cmd(resolved_cmd)
             if result["ok"]:
                 entry["version"] = _first_line(result["output"])
             else:
@@ -468,6 +540,32 @@ def _status(available: bool) -> str:
     return "OK" if available else "MISSING"
 
 
+def _redact_string(text: str) -> str:
+    home = str(Path.home())
+    if home:
+        text = re.sub(re.escape(home), "<USER_HOME>", text, flags=re.IGNORECASE)
+    for env_name in ("USERNAME", "USER"):
+        uname = os.environ.get(env_name, "").strip()
+        if uname and len(uname) >= 2:
+            text = re.sub(
+                rf"([\\/]){re.escape(uname)}([\\/]|$)",
+                r"\g<1><USER>\g<2>",
+                text,
+                flags=re.IGNORECASE,
+            )
+    return text
+
+
+def _redact_value(val: Any) -> Any:
+    if isinstance(val, str):
+        return _redact_string(val)
+    if isinstance(val, list):
+        return [_redact_value(v) for v in val]
+    if isinstance(val, dict):
+        return {k: _redact_value(v) for k, v in val.items()}
+    return val
+
+
 def print_human(result: dict[str, Any]) -> None:
     os_info = result["os"]
     python_info = result["python"]
@@ -479,7 +577,6 @@ def print_human(result: dict[str, Any]) -> None:
     print("AI 视频工厂 — 第一阶段只读环境检查")
     print("=" * 72)
     print(f"生成时间: {result['generated_at']}")
-    print(f"当前用户: {result['user']}")
     print()
 
     print("[系统]")
@@ -511,7 +608,7 @@ def print_human(result: dict[str, Any]) -> None:
         print(f"  {'OK' if item['exists'] else 'MISSING':7} {item['path']}{size}")
     print()
 
-    print("[磁盘 D:]")
+    print(f"[磁盘 {disk.get('drive') or '当前盘'}]")
     if disk["error"]:
         print(f"  读取失败: {disk['error']}")
     else:
@@ -531,6 +628,11 @@ def print_human(result: dict[str, Any]) -> None:
         print(f"  驱动: {gpu_info['driver_version']}  温度: {gpu_info['temperature_c']} C")
     if gpu["cuda_version"]:
         print(f"  CUDA Version: {gpu['cuda_version']}（来自 nvidia-smi，非 Toolkit 安装）")
+    print(f"  PyTorch CUDA 可用: {gpu.get('torch_cuda_available')} "
+          f"(torch={gpu.get('torch_version')}, build={gpu.get('torch_cuda_build')}, "
+          f"devices={gpu.get('torch_device_count')})")
+    if gpu.get("torch_error"):
+        print(f"  PyTorch 探测异常: {gpu['torch_error']}")
     print()
 
     print("[开发工具]")
@@ -561,27 +663,40 @@ def main(argv: list[str] | None = None) -> int:
         description="AI 视频工厂第一阶段只读环境检查（仅标准库，不联网，不写文件）"
     )
     parser.add_argument(
+        "--root",
+        default=None,
+        help="项目根目录（覆盖 AI_VIDEO_FACTORY_ROOT）",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="以 JSON 打印到终端；不会写入文件",
     )
+    parser.add_argument(
+        "--no-redact",
+        action="store_true",
+        help="禁用路径中的用户名脱敏（默认自动脱敏用户目录以保护隐私）",
+    )
     args = parser.parse_args(argv)
+    if args.root:
+        setup_paths(args.root)
 
     python_info = check_python()
     result: dict[str, Any] = {
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "read_only": True,
         "os": check_os(),
-        "user": getpass.getuser(),
         "python": python_info,
         "project": check_project(),
         "disk": check_disk(),
         "gpu": check_gpu(),
         "tools": check_tools(python_info),
     }
+    if not args.no_redact:
+        result = _redact_value(result)
 
     if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     else:
         print_human(result)
     return 0

@@ -2,12 +2,12 @@
   "config_version": 1,
   "project": {
     "name": "AI视频工厂",
-    "root": "D:\\AI视频工厂",
-    "projects_dir": "D:\\AI视频工厂\\projects",
-    "output_dir": "D:\\AI视频工厂\\output",
-    "logs_dir": "D:\\AI视频工厂\\logs",
-    "temp_dir": "D:\\AI视频工厂\\temp",
-    "models_dir": "D:\\AI视频工厂\\models"
+    "root": ".",
+    "projects_dir": "projects",
+    "output_dir": "output",
+    "logs_dir": "logs",
+    "temp_dir": "temp",
+    "models_dir": "models"
   },
   "llm": {
     "active_provider": "manual",
@@ -52,8 +52,14 @@
     "enabled": false,
     "api_base": "http://127.0.0.1:<PORT_PLACEHOLDER>",
     "default_aspect_ratio": "16:9",
-    "default_resolution": "1280x720",
-    "max_duration_seconds": 10
+    "default_resolution": "832x480",
+    "default_steps": 30,
+    "default_num_frames": 33,
+    "soft_max_frames": 81,
+    "hard_max_frames": 129,
+    "max_shots": 20,
+    "default_timeout": 1800,
+    "max_duration_seconds": 8
   },
   "logging": {
     "level": "INFO",

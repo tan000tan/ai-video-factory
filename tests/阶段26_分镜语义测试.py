@@ -2,10 +2,19 @@
 """阶段26：分镜语义保留回归测试（不启动 ComfyUI，不生成视频）。"""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, r"D:\AI视频工厂\scripts")
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+SCRIPTS_DIR = Path(
+    os.environ.get("AI_VIDEO_FACTORY_SCRIPTS_DIR")
+    or (Path(__file__).resolve().parent.parent / "scripts")
+)
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
 import new_project as np
 

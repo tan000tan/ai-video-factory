@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import math
 import os
 import re
 import subprocess
@@ -31,7 +32,54 @@ import sys
 import uuid
 from pathlib import Path
 
-ROOT = Path(r"D:\AI视频工厂")
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import vf_ssot as ssot
+
+EXIT_USAGE = 2
+EXIT_IO = 1
+EXIT_VALIDATION = 3
+
+
+class CreateError(Exception):
+    def __init__(self, message: str, exit_code: int = EXIT_USAGE) -> None:
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+def get_project_root(cli_root: str | None = None) -> Path:
+    """动态解析项目根目录优先级：
+    1. CLI 参数显式传入的 --root
+    2. 环境变量 AI_VIDEO_FACTORY_ROOT
+    3. 当前脚本所在目录的父目录 (Path(__file__).resolve().parent.parent)
+    """
+    if cli_root:
+        p = Path(cli_root).expanduser().resolve()
+        if not p.is_dir():
+            raise CreateError(f"Specified --root does not exist: {cli_root}", EXIT_IO)
+        return p
+    env_val = os.environ.get("AI_VIDEO_FACTORY_ROOT")
+    if env_val and env_val.strip():
+        p = Path(env_val.strip()).expanduser().resolve()
+        if not p.is_dir():
+            raise CreateError(f"AI_VIDEO_FACTORY_ROOT directory does not exist: {env_val}", EXIT_IO)
+        return p
+    return Path(__file__).resolve().parent.parent
+
+
+def setup_paths(cli_root: str | None = None) -> Path:
+    global ROOT, PROJECTS, TEMP, VIDEO_FACTORY, EMBEDDED_PYTHON
+    ROOT = get_project_root(cli_root)
+    PROJECTS = ROOT / "projects"
+    TEMP = ROOT / "temp"
+    VIDEO_FACTORY = ROOT / "scripts" / "video_factory.py"
+    EMBEDDED_PYTHON = ROOT / "tools" / "ComfyUI_windows_portable" / "python_embeded" / "python.exe"
+    return ROOT
+
+
+ROOT = setup_paths()
 PROJECTS = ROOT / "projects"
 TEMP = ROOT / "temp"
 VIDEO_FACTORY = ROOT / "scripts" / "video_factory.py"
@@ -43,26 +91,32 @@ ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 MAX_SCRIPT_BYTES = 64 * 1024
 MAX_TEXT_CHARS = 8000
 MAX_TITLE_CHARS = 120
-DEFAULT_MAX_SHOTS = 4
-MIN_SHOTS = 1
-MAX_SHOTS = 8
+DEFAULT_MAX_SHOTS = ssot.DEFAULT_MAX_SHOTS
+MIN_SHOTS = ssot.MIN_SHOTS
+MAX_SHOTS = ssot.MAX_SHOTS
 
 # Span limits are measured on the stripped text, but the stored spans always
 # cover the original decoded text exactly.
 MAX_UNIT_CHARS = 60
-MAX_SHOT_CHARS = 28
+MAX_SHOT_CHARS = 22
 MIN_SHOT_CHARS = 6
 BOUNDARY_THRESHOLD = 2
 
-NEGATIVE_PROMPT = (
-    "blurry, low quality, distorted, extra limbs, flickering, watermark, text"
-)
-DEFAULT_FONT = r"C:\Windows\Fonts\msyhbd.ttc"
-DEFAULT_VOICE = "Microsoft Huihui Desktop"
+NEGATIVE_PROMPT = ssot.NEGATIVE_PROMPT
 
-EXIT_USAGE = 2
-EXIT_IO = 1
-EXIT_VALIDATION = 3
+
+def resolve_default_font() -> str:
+    for candidate in ssot.OPENSOURCE_STATIC_FONT_CANDIDATES:
+        if candidate.is_file():
+            return str(candidate)
+    for fallback in ssot.FALLBACK_SYSTEM_FONT_CANDIDATES:
+        if fallback.is_file():
+            return str(fallback)
+    return str(ssot.OPENSOURCE_STATIC_FONT_CANDIDATES[0])
+
+
+DEFAULT_FONT = resolve_default_font()
+DEFAULT_VOICE = ssot.DEFAULT_VOICE
 
 # ---------------------------------------------------------------------------
 # Small bilingual visual lexicon.  Keys are matched longest-first so that
@@ -83,11 +137,15 @@ LOCATION_MAP = {
     "水边": ("the water's edge", "at"),
     "河畔": ("a riverbank", "on"),
     "树林": ("the woods", "in"),
+    "松林": ("a pine forest", "through"),
     "山顶": ("a mountain summit", "on"),
+    "山径": ("a winding mountain trail", "up"),
     "山路": ("a mountain path", "on"),
     "山": ("a mountain", "on"),
     "河边": ("a riverbank", "on"),
     "河": ("a river", "by"),
+    "海岸公路": ("a coastal road", "on"),
+    "海岸": ("the coast", "along"),
     "海边": ("the seaside", "by"),
     "海": ("the sea", "by"),
     "街道": ("a quiet street", "on"),
@@ -95,20 +153,36 @@ LOCATION_MAP = {
     "集市": ("a busy market", "in"),
     "市场": ("a market", "in"),
     "房间": ("a dim room", "in"),
+    "木屋": ("a wooden cabin", "in"),
     "屋": ("a house", "in"),
     "村庄": ("a village", "in"),
     "城市": ("a city", "in"),
+    "石拱桥": ("a stone arch bridge", "across"),
     "桥": ("a bridge", "on"),
     "洞穴": ("a cave", "in"),
     "雪原": ("a snowfield", "on"),
+    "海湾": ("a sunlit bay", "across"),
+    "港湾": ("the harbor", "in"),
     "海港": ("a harbor", "in"),
     "港口": ("a harbor", "in"),
+    "码头": ("a pier", "on"),
+    "露台": ("the lighthouse terrace", "on"),
+    "站台": ("a train platform", "on"),
+    "小巷": ("a quiet alley", "in"),
+    "巷子": ("a quiet alley", "in"),
+    "书店": ("a small bookshop", "in"),
+    "茶馆": ("a teahouse", "in"),
     "路边": ("the roadside", "by"),
     "窗边": ("a window", "by"),
 }
 
+INDOOR_LOCATIONS = {"a dim room", "a wooden cabin", "a house", "a cave", "a small bookshop", "a teahouse"}
+COASTAL_LOCATIONS = {"the seaside", "the sea", "the coast", "a harbor", "the harbor", "a pier", "a sunlit bay", "the lighthouse entrance", "the lighthouse", "the lighthouse terrace"}
+
 PATH_MAP = {
     "堤岸": ("an embankment", "along"),
+    "防波堤": ("a stone breakwater", "along"),
+    "石阶": ("stone steps", "up"),
     "小路": ("a narrow path", "on"),
     "小径": ("a narrow trail", "on"),
     "道路": ("a road", "on"),
@@ -123,15 +197,23 @@ TIME_MAP = {
     "次日": "the next day",
     "清晨": "at dawn",
     "黎明": "at dawn",
+    "鱼肚白": "at dawn",
+    "晨曦": "at dawn",
+    "朝阳": "at sunrise",
     "早晨": "in the morning",
     "正午": "at noon",
     "午后": "in the afternoon",
+    "夕阳": "at dusk",
     "黄昏": "at dusk",
     "傍晚": "at dusk",
-    "夜晚": "at night",
-    "夜里": "at night",
+    "暮色": "at dusk",
     "深夜": "late at night",
     "午夜": "at midnight",
+    "夜色": "at night",
+    "夜空": "at night",
+    "入夜": "at night",
+    "夜晚": "at night",
+    "夜里": "at night",
     "白天": "in daylight",
 }
 
@@ -139,11 +221,15 @@ WEATHER_MAP = {
     "大雨": "in heavy rain",
     "暴雨": "in a rainstorm",
     "小雨": "in light rain",
+    "细雨": "in light rain",
     "雨": "in the rain",
     "大雪": "in heavy snow",
     "雪": "in the snow",
+    "海雾": "in thick sea mist",
     "浓雾": "in thick fog",
     "雾": "in mist",
+    "海风": "in the sea breeze",
+    "晚风": "in the evening breeze",
     "风": "in the wind",
     "晴天": "under clear skies",
     "阴天": "under an overcast sky",
@@ -215,21 +301,42 @@ OBJECT_MAP = {
     "墙壁": "the wall",
     "旧灯": "an old lamp",
     "积水": "a puddle",
+    "桌": "a table",
     "桌上": "on a table",
     "渔船": "a fishing boat",
+    "木船": "a wooden boat",
+    "手提灯": "a warm handheld lantern",
+    "油灯": "an oil lantern",
+    "海图": "an old sea chart",
+    "橘猫": "an orange cat",
+    "海鸥": "seagulls",
+    "弯月": "a bright crescent moon",
+    "新月": "a crescent moon",
+    "明月": "a bright moon",
+    "月亮": "the moon",
+    "松林": "tall pine trees",
     "灯塔": "a lighthouse",
+    "帆布包": "a canvas backpack",
+    "双肩包": "a backpack",
+    "背包": "a backpack",
+    "风衣": "a trench coat",
+    "外套": "a jacket",
+    "围巾": "a scarf",
+    "路灯": "a streetlamp",
 }
 
 LIGHT_SOURCE_MAP = {
     "红色灯光": "red light",
     "金色阳光": "golden sunlight",
     "温暖阳光": "warm sunlight",
+    "暖黄色": "warm amber glow",
     "阳光": "sunlight",
     "灯光": "light",
     "烛光": "candlelight",
     "蜡烛": "candlelight",
     "月光": "moonlight",
     "旧灯": "lamp light",
+    "路灯": "streetlamp glow",
 }
 
 LIGHT_COLOR_MAP = {
@@ -249,11 +356,17 @@ LIGHT_QUALITY_MAP = {
 }
 
 ANIMAL_KEYS = {"猫", "狗", "鸟", "马"}
-LIGHT_KEYS = {"灯笼", "灯", "火", "炉火", "旧灯", "蜡烛", "烛光", "灯光", "阳光"}
+LIGHT_KEYS = {"灯笼", "灯", "火", "炉火", "旧灯", "蜡烛", "烛光", "灯光", "阳光", "路灯"}
 
 APPEARANCE_MAP = {
+    "帆布包": "carrying a weathered canvas backpack",
+    "双肩包": "carrying a backpack",
+    "背包": "carrying a backpack",
     "雨衣": "in a raincoat",
     "斗篷": "in a cloak",
+    "风衣": "in a trench coat",
+    "外套": "in a dark jacket",
+    "围巾": "wearing a scarf",
     "伞": "holding an umbrella",
     "灯笼": "holding a lantern",
     "剑": "carrying a sword",
@@ -263,12 +376,15 @@ APPEARANCE_MAP = {
 
 ACTION_MAP = {
     "走过": "walks",
-    "走进": "walks",
-    "走出": "walks",
-    "穿过": "moves",
+    "走进": "walks into",
+    "走出": "steps out of",
+    "走向": "walks toward",
+    "走近": "approaches",
+    "穿过": "crosses",
     "奔跑": "runs",
     "推门": "pushes open the door",
-    "推开": "pushes forward",
+    "推开": "pushes open",
+    "敲门": "knocks on the door",
     "回头": "looks back",
     "转身": "turns around",
     "抬头": "looks up",
@@ -290,12 +406,28 @@ ACTION_MAP = {
     "等待": "waits",
     "停下": "stops",
     "停在": "stops",
+    "停步": "stops",
+    "驻足": "pauses",
+    "迈步": "steps forward",
+    "调整肩带": "adjusts backpack straps",
+    "调整": "adjusts backpack straps",
+    "收紧": "tightens backpack straps",
+    "翻看": "studies",
+    "挥手": "waves warmly",
+    "蹲下": "crouches gently",
+    "轻抚": "gently pets",
+    "点头": "nods",
+    "叹息": "exhales softly",
+    "环顾": "looks around",
+    "张望": "looks around",
     "俯身": "crouches",
     "捧起": "cups",
     "继续前行": "continues forward",
     "消失在": "fades into the distance",
     "消失": "fades away",
     "凝视": "gazes",
+    "凝望": "gazes out",
+    "眺望": "gazes into the distance",
     "微笑": "smiles",
     "哭": "cries",
     "喊": "calls out",
@@ -303,7 +435,9 @@ ACTION_MAP = {
     "走": "walks",
     "坐": "sits",
     "站": "stands",
-    "望": "looks toward",
+    "望向": "looks toward",
+    "看向": "looks toward",
+    "望": "looks out",
     "来到": "arrives",
     "寻找": "searches",
     "照亮": "illuminates",
@@ -312,9 +446,11 @@ ACTION_MAP = {
     "挂着": "hangs",
     "透过": "shines through",
     "透出": "shines through",
-    "望向": "looks toward",
     "前行": "moves forward",
 }
+
+STOP_ACTIONS = {"停下", "停在", "停步", "驻足"}
+GAZE_TARGET_ACTIONS = {"望向", "看向", "望", "眺望", "凝望", "凝视", "看见", "发现"}
 
 SHOT_MAP = {
     "特写": "close-up",
@@ -371,26 +507,46 @@ def _same_path(a: Path, b: Path) -> bool:
 
 
 def _checked_fixed_dir(path: Path, label: str) -> Path:
-    """Return a resolved fixed directory, rejecting symlink/junction escapes."""
+    """Return a resolved fixed directory, ensuring it exists and is safely contained within ROOT."""
+    # 必须先执行规范化边界校验与根目录存在性校验，杜绝在校验前意外创建无效根目录或越界目录
+    if not ROOT.is_dir():
+        raise CreateError(f"ROOT directory does not exist: {ROOT}", EXIT_IO)
+    root_resolved = ROOT.resolve()
+    resolved_candidate = path.resolve()
+    norm_resolved = os.path.normcase(str(resolved_candidate))
+    norm_root = os.path.normcase(str(root_resolved))
+    if not (norm_resolved == norm_root or norm_resolved.startswith(norm_root + os.sep)):
+        raise CreateError(
+            f"{label} escapes ROOT directory boundary: {path} -> {resolved_candidate}",
+            EXIT_IO,
+        )
+
     try:
+        if not path.exists():
+            path.mkdir(parents=True, exist_ok=True)
         resolved = path.resolve(strict=True)
-        real = Path(os.path.realpath(path))
     except OSError as exc:
         raise CreateError(f"{label} is not accessible: {path} ({exc})", EXIT_IO) from exc
     if not resolved.is_dir():
         raise CreateError(f"{label} is not a directory: {path}", EXIT_IO)
-    if not _same_path(resolved, path) or not _same_path(real, path):
-        raise CreateError(
-            f"{label} resolves outside the fixed path and is refused: {path} -> {resolved}",
-            EXIT_IO,
-        )
     return resolved
+
+
+WINDOWS_RESERVED_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)}
+)
 
 
 def _validate_id(project_id: str) -> str:
     if not ID_RE.fullmatch(project_id):
         raise CreateError(
             "invalid --id: use only ASCII letters, digits, underscore or hyphen, 1-64 chars"
+        )
+    if project_id.strip().split(".", 1)[0].upper() in WINDOWS_RESERVED_NAMES:
+        raise CreateError(
+            f"invalid --id: cannot use Windows reserved device name {project_id!r}"
         )
     return project_id
 
@@ -513,7 +669,13 @@ def _features(clean: str) -> dict:
     pronouns = _extract_keys(clean, PRONOUN_MAP)
     objects = _extract_keys(clean, OBJECT_MAP)
     actions = _extract_keys(clean, ACTION_MAP)
-    locations = _extract_keys(clean, LOCATION_MAP)
+    # 避免“海图/海鸥/海风/海雾/海浪/海面/云海/雾海/花海/人海/星海/灯海”被位置词“海”误匹配导致室内或空中镜头站进海里
+    loc_text = re.sub(
+        r"云海|雾海|花海|人海|星海|灯海|海图|海鸥|海风|海雾|海浪|海面|风声|浪声",
+        lambda m: " " * len(m.group(0)),
+        clean,
+    )
+    locations = _extract_keys(loc_text, LOCATION_MAP)
     paths = _extract_keys(clean, PATH_MAP)
     times = _extract_keys(clean, TIME_MAP)
     weathers = _extract_keys(clean, WEATHER_MAP)
@@ -536,9 +698,11 @@ def _features(clean: str) -> dict:
         and min(clean.find(subject) for subject in subjects if clean.find(subject) >= 0)
         < first_action
     )
-    # "雾林" already carries the mist; do not add a second "in mist" phrase.
-    if "雾" in weathers and any("雾" in location for location in locations):
+    # "雾林" / "海雾" 自身已含雾气或风雾描述，避免与“雾”“风”重复叠加
+    if "雾" in weathers and any("雾" in location or location == "海雾" for location in [*locations, *weathers]):
         weathers = [weather for weather in weathers if weather != "雾"]
+    if "风" in weathers and any(w in ("海风", "晚风") for w in weathers):
+        weathers = [weather for weather in weathers if weather != "风"]
     return {
         "subjects": subjects,
         "pronouns": pronouns,
@@ -662,13 +826,39 @@ def _split_long_units(units: list[dict]) -> list[dict]:
     return result
 
 
+def _prepare_story_for_shots(text: str) -> str:
+    """清理 Markdown 标题/分隔线/HTML 注释等非正文结构，同时对纯故事散文保持原样。"""
+    cleaned = text.lstrip("\ufeff")
+    # 剥离开头 YAML frontmatter
+    cleaned = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n?", "", cleaned, flags=re.DOTALL)
+    # 剥离 HTML 注释
+    cleaned = re.sub(r"<!--.*?-->", "", cleaned, flags=re.DOTALL)
+
+    kept_lines: list[str] = []
+    for line in cleaned.splitlines(keepends=True):
+        stripped = line.strip()
+        # 过滤 ATX Markdown 标题 (# 标题)、水平分隔线 (--- / ***)
+        if re.match(r"^#{1,6}\s+.+$", stripped) or re.match(r"^[-*_]{3,}$", stripped):
+            continue
+        # 去除行首引用符与常见粗体标记，保留正文标点
+        if stripped.startswith(">"):
+            line = re.sub(r"^(\s*)>\s?", r"\1", line)
+        if "**" in line or "__" in line:
+            line = line.replace("**", "").replace("__", "")
+        kept_lines.append(line)
+
+    result = "".join(kept_lines).strip("\r\n")
+    return result
+
+
 def _split_units(text: str) -> list[dict]:
     """Partition decoded text into exact spans; no character is discarded."""
     if not _meaningful(text):
         raise CreateError("script text contains no usable sentence or clause")
 
     boundaries: set[int] = set()
-    for match in re.finditer(r"[。！？；!?;]", text):
+    # 允许中文/英文闭合引号紧随句末标点，防止下个镜头出现孤立后引号
+    for match in re.finditer(r'[。！？；!?;][”’"\'」』）】]*', text):
         boundaries.add(match.end())
     for match in re.finditer(r"[\r\n]", text):
         boundaries.add(match.end())
@@ -750,7 +940,8 @@ def _boundary_score(previous: dict, current: dict) -> int:
     if len(previous["clean"]) + len(current["clean"]) < 12:
         score -= 1
     if "\n\n" in previous["raw"] or "\r\n\r\n" in previous["raw"]:
-        score += 1
+        # 显式空行分段代表作者意图独立分镜，抵消同环境 -2 罚分并达到 BOUNDARY_THRESHOLD
+        score += 4
     return score
 
 
@@ -829,6 +1020,10 @@ def _update_context(context: dict, features: dict) -> dict:
         else:
             location_key = location_keys[0]
         updated["location"] = LOCATION_MAP[location_key]
+        if not features["route"]:
+            updated.pop("route", None)
+            if not features["paths"]:
+                updated.pop("path", None)
     if features["paths"]:
         updated["path"] = PATH_MAP[features["paths"][0]]
     if features["route"]:
@@ -847,7 +1042,7 @@ def _update_context(context: dict, features: dict) -> dict:
         updated["light_quality"] = features["light_quality"]
     if features["wall"]:
         updated["wall"] = True
-    if features["appearance"] and features["subject_preverbal"]:
+    if features["appearance"] and (features["subjects"] or features["pronouns"]):
         updated["appearance"] = features["appearance"]
     if features["has_light"]:
         updated["has_light"] = True
@@ -941,7 +1136,7 @@ def _lighting_phrase(context: dict) -> str:
     weather = context.get("weather", "")
     time = context.get("time", "")
     has_light = bool(context.get("has_light"))
-    if "rain" in weather or "storm" in weather:
+    if ("rain" in weather and "after" not in weather) or "storm" in weather:
         return "warm lantern glow in cool rain" if has_light else "cool diffused rainy light"
     if "snow" in weather:
         return "cold blue-white light"
@@ -951,6 +1146,8 @@ def _lighting_phrase(context: dict) -> str:
         return "warm lantern glow against deep shadows" if has_light else "soft moonlight and deep shadows"
     if "dawn" in time:
         return "soft dawn light"
+    if "sunrise" in time:
+        return "warm golden sunrise light"
     if "dusk" in time:
         return "warm golden dusk light"
     if "noon" in time:
@@ -960,54 +1157,98 @@ def _lighting_phrase(context: dict) -> str:
     return "soft natural light"
 
 
-def _action_phrase(features: dict) -> str:
-    """Choose a short English action phrase without duplicating prepositions."""
+def _resolve_gaze_target(features: dict) -> tuple[str, str] | None:
+    """Resolve visible direct object for gaze verbs so we never emit bare 'looks toward by the sea'."""
+    for key in features["objects"]:
+        if key == "灯塔":
+            return key, ("a distant lighthouse" if features.get("distant") else "a lighthouse")
+        if key in ("渔船", "船", "灯火", "灯笼", "旧灯", "路灯", "门", "木门", "窗"):
+            return key, OBJECT_MAP[key]
+    for loc_key in features["locations"]:
+        if loc_key in ("海港", "港口", "灯塔前", "灯塔门口", "海边", "山", "山顶"):
+            return "", LOCATION_MAP[loc_key][0]
+    return None
+
+
+def _action_phrase_with_consumed(features: dict) -> tuple[str, set[str]]:
+    """Choose natural English action phrase and return any consumed object keys."""
     if not features["actions"]:
-        return ""
+        return "", set()
     actions = features["actions"]
     route = features.get("route")
     if route:
         phrase = f"walks along {route['path']} toward {route['dest']}"
         if features.get("leaves") and "港口" in features["locations"]:
             phrase = f"leaves the harbor, {phrase}"
-        return phrase
-    # Prefer the destination action when a shot both leaves and arrives.
+        return phrase, set()
     if "来到" in actions:
-        return ACTION_MAP["来到"]
+        return ACTION_MAP["来到"], set()
     if "到达" in actions:
-        return ACTION_MAP["到达"]
-    if "停下" in actions and "听见" in actions:
-        return "stops and listens"
-    if "停下" in actions and "望向" in actions:
-        return "stops and looks out"
+        return ACTION_MAP["到达"], set()
+    if any(s in actions for s in STOP_ACTIONS) and "听见" in actions:
+        return "stops and listens", set()
+
+    gaze_key = next((a for a in actions if a in ("望向", "看向", "望", "眺望", "凝望")), None)
+    stop_prefix = "stops and " if any(s in actions for s in STOP_ACTIONS) else ""
+    if gaze_key:
+        target = _resolve_gaze_target(features)
+        verb = ACTION_MAP[gaze_key]
+        if target:
+            consumed_key, target_phrase = target
+            if verb in ("looks toward", "looks out"):
+                phrase = f"{stop_prefix}looks toward {target_phrase}"
+            else:
+                phrase = f"{stop_prefix}{verb} at {target_phrase}"
+            return phrase, ({consumed_key} if consumed_key else set())
+        if verb == "looks toward":
+            return f"{stop_prefix}looks out", set()
+        return f"{stop_prefix}{verb}", set()
+
     if "俯身" in actions and "捧起" in actions:
-        prefix = "stops, " if ("停在" in actions or "停下" in actions) else ""
-        return prefix + "crouches and cups water in both hands"
-    if "停在" in actions and "俯身" in actions:
-        return "stops and crouches"
+        prefix = "stops, " if any(s in actions for s in STOP_ACTIONS) else ""
+        return prefix + "crouches and cups water in both hands", set()
+    if any(s in actions for s in STOP_ACTIONS) and "俯身" in actions:
+        return "stops and crouches", set()
     if "消失在" in actions:
-        return "continues forward and fades into the distance" if "继续前行" in actions else "fades into the distance"
+        return ("continues forward and fades into the distance" if "继续前行" in actions else "fades into the distance"), set()
+    if "走向" in actions or "走近" in actions:
+        walk_key = "走向" if "走向" in actions else "走近"
+        target = _resolve_gaze_target(features)
+        prefix = "adjusts backpack straps and " if any(a in actions for a in ("调整肩带", "调整", "收紧")) else ""
+        if target:
+            consumed_key, target_phrase = target
+            return f"{prefix}{ACTION_MAP[walk_key]} {target_phrase}", ({consumed_key} if consumed_key else set())
+        return f"{prefix}moves forward", set()
     key = actions[0]
     objects = features["objects"]
     if key in {"看见", "发现"}:
-        return "notices" if key == "看见" else "discovers"
+        return ("notices" if key == "看见" else "discovers"), set()
     if key == "推开":
         if any(obj.endswith("门") for obj in objects):
             door = OBJECT_MAP.get("木门") if "木门" in objects else "the door"
-            return f"pushes open {door}"
+            return f"pushes open {door}", set()
         if "树枝" in objects or "叶" in objects or "树叶" in objects:
-            return "pushes aside the branches"
-        return "pushes forward"
-    if key in {"点亮", "打开", "关上", "拿起"} and objects:
-        verb = {"点亮": "lights", "打开": "opens", "关上": "closes", "拿起": "picks up"}[key]
-        return f"{verb} {OBJECT_MAP[objects[0]]}"
-    return ACTION_MAP[key]
+            return "pushes aside the branches", set()
+        return "pushes forward", set()
+    if key in {"点亮", "打开", "关上", "拿起", "翻看", "轻抚"}:
+        target_objs = [o for o in objects if o not in {"桌上", "墙壁"}]
+        if target_objs:
+            verb = {"点亮": "lights", "打开": "opens", "关上": "closes", "拿起": "picks up", "翻看": "studies", "轻抚": "gently pets"}[key]
+            return f"{verb} {OBJECT_MAP[target_objs[0]]}", {target_objs[0]}
+    return ACTION_MAP[key], set()
 
 
-def _object_phrase(features: dict, context: dict) -> str:
-    """Describe visible objects without repeating the subject or a light source."""
+def _action_phrase(features: dict) -> str:
+    """Choose a short English action phrase without duplicating prepositions."""
+    phrase, _ = _action_phrase_with_consumed(features)
+    return phrase
+
+
+def _object_phrase(features: dict, context: dict, consumed: set[str] | None = None) -> str:
+    """Describe visible objects without repeating the subject, action target, or light source."""
     keys = list(features["objects"])
-    skip = {
+    skip = set(consumed or set())
+    skip.update({
         "灯光",
         "红色灯光",
         "阳光",
@@ -1017,7 +1258,10 @@ def _object_phrase(features: dict, context: dict) -> str:
         "灯",
         "桌上",
         "墙壁",
-    }
+    })
+    for app_key in APPEARANCE_MAP:
+        if context.get("appearance") == APPEARANCE_MAP[app_key]:
+            skip.add(app_key)
     subject = context.get("subject", "")
     if subject:
         for key in ("渔船", "灯塔", "船", "鸟", "猫", "狗", "马"):
@@ -1085,13 +1329,38 @@ def _object_phrase(features: dict, context: dict) -> str:
     return ", ".join(parts)
 
 
+def _aspect_label(resolution: list[int] | None) -> str:
+    if not resolution or len(resolution) != 2 or resolution[0] <= 0 or resolution[1] <= 0:
+        return "16:9"
+    w, h = int(resolution[0]), int(resolution[1])
+    if w == h:
+        return "1:1"
+    ratio = w / h
+    for target, label in ((16 / 9, "16:9"), (9 / 16, "9:16"), (4 / 3, "4:3"), (3 / 4, "3:4")):
+        if abs(ratio - target) <= 0.06:
+            return label
+    g = math.gcd(w, h)
+    return f"{w // g}:{h // g}"
+
+
 def _compose_prompt(
-    context: dict, features: dict, index: int, scene_start: bool, shot: str
+    context: dict,
+    features: dict,
+    index: int,
+    scene_start: bool,
+    shot: str,
+    resolution: list[int] | None = None,
 ) -> str:
     subject, omit_location = _subject_phrase(context)
-    action = _action_phrase(features)
+    action, consumed = _action_phrase_with_consumed(features)
     environment = _environment_phrase(context, omit_location)
-    objects = _object_phrase(features, context)
+    objects = _object_phrase(features, context, consumed)
+
+    if action and environment:
+        if action.endswith((" out of", " into")) and environment.startswith(("in ", "into ")):
+            environment = environment.split(" ", 1)[1]
+        elif action == "crosses" and environment.startswith("across "):
+            action = "walks"
 
     phrase = subject
     if action:
@@ -1105,15 +1374,29 @@ def _compose_prompt(
     if objects:
         parts.append(objects)
     parts.extend([shot, _lighting_phrase(context)])
-    parts.extend(["cinematic", "realistic", "detailed", "16:9"])
+    parts.extend(["cinematic", "realistic", "detailed", _aspect_label(resolution)])
     return ", ".join(part for part in parts if part)
 
 
-def _build_project(project_id: str, title: str, units: list[dict]) -> dict:
+def _build_project(
+    project_id: str,
+    title: str,
+    units: list[dict],
+    resolution: list[int] | None = None,
+    steps: int = 30,
+    num_frames: int = 33,
+) -> dict:
+    if resolution is None:
+        resolution = [832, 480]
     shots = []
     context: dict = {}
     previous: dict | None = None
     last_subject = None
+    subject_appearances: dict[str, str] = {}
+    story_time = None
+    story_weather = None
+    last_outdoor_location = None
+    last_indoor_location = None
     seen_prompts: set[str] = set()
 
     for index, unit in enumerate(units, start=1):
@@ -1122,11 +1405,24 @@ def _build_project(project_id: str, title: str, units: list[dict]) -> dict:
             previous is None
             or _boundary_score(previous, unit) >= BOUNDARY_THRESHOLD
         )
+        time_jump = any(unit["clean"].startswith(m) for m in ("第二天", "次日", "许久后", "后来"))
+        exits_indoors = any(a in features["actions"] for a in ("走出", "离开"))
         if scene_start:
             previous_subject = context.get("subject") or last_subject
             context = {}
-            # A pronoun at a new scene still refers to the established subject;
-            # keep it instead of degrading to "the character".
+            # 跨镜头保持连续时间与天气，除非新镜头显式发生时间跳跃或身处室内
+            if not time_jump and not features["times"] and story_time:
+                if not ("moonlight" in features["light_source"] and "dusk" in story_time):
+                    context["time"] = story_time
+            new_loc = LOCATION_MAP[features["locations"][0]][0] if features["locations"] else ""
+            if not features["locations"] and not features["paths"] and not features["route"]:
+                if last_indoor_location and not exits_indoors and not features["weathers"] and (features["subjects"] or features["pronouns"]):
+                    context["location"] = last_indoor_location
+                elif last_outdoor_location and (features["subjects"] or features["pronouns"]):
+                    context["location"] = last_outdoor_location
+            effective_loc = context.get("location", ("", ""))[0] or new_loc
+            if not time_jump and story_weather and effective_loc not in INDOOR_LOCATIONS:
+                context["weather"] = story_weather
             if (
                 previous_subject
                 and features["pronouns"]
@@ -1134,11 +1430,33 @@ def _build_project(project_id: str, title: str, units: list[dict]) -> dict:
             ):
                 context["subject"] = previous_subject
         context = _update_context(context, features)
-        if context.get("subject"):
-            last_subject = context["subject"]
+        cur_subject = context.get("subject")
+        if cur_subject:
+            last_subject = cur_subject
+            if context.get("appearance"):
+                subject_appearances[cur_subject] = context["appearance"]
+            elif cur_subject in subject_appearances:
+                context["appearance"] = subject_appearances[cur_subject]
+        if context.get("time"):
+            story_time = context["time"]
+        elif time_jump:
+            story_time = None
+        if features["weathers"]:
+            story_weather = context.get("weather")
+        elif time_jump:
+            story_weather = None
+        if context.get("location"):
+            if context["location"][0] in INDOOR_LOCATIONS and not exits_indoors:
+                last_indoor_location = context["location"]
+            else:
+                last_indoor_location = None
+                if context["location"][0] not in INDOOR_LOCATIONS:
+                    last_outdoor_location = context["location"]
+        elif exits_indoors:
+            last_indoor_location = None
 
         shot = _choose_shot(features, context, index - 1, scene_start)
-        prompt = _compose_prompt(context, features, index - 1, scene_start, shot)
+        prompt = _compose_prompt(context, features, index - 1, scene_start, shot, resolution)
         if prompt in seen_prompts:
             for alternative in (
                 "wide shot",
@@ -1149,7 +1467,7 @@ def _build_project(project_id: str, title: str, units: list[dict]) -> dict:
                 "over-the-shoulder shot",
             ):
                 candidate = _compose_prompt(
-                    context, features, index - 1, scene_start, alternative
+                    context, features, index - 1, scene_start, alternative, resolution
                 )
                 if candidate not in seen_prompts:
                     prompt = candidate
@@ -1165,14 +1483,14 @@ def _build_project(project_id: str, title: str, units: list[dict]) -> dict:
                 # whitespace and punctuation.  subtitle is display-cleaned.
                 "narration": unit["raw"],
                 "subtitle": unit["clean"],
-                "num_frames": 33,
-                "steps": 20,
+                "num_frames": num_frames,
+                "steps": steps,
                 "cfg": 6.0,
                 "seed": 12345 + (index - 1),
                 "sampler": "uni_pc",
                 "scheduler": "simple",
                 "shift": 8.0,
-                "tail_padding": 0.25,
+                "tail_padding": ssot.DEFAULT_TAIL_PADDING,
             }
         )
         previous = unit
@@ -1181,11 +1499,11 @@ def _build_project(project_id: str, title: str, units: list[dict]) -> dict:
         "schema_version": 1,
         "project_id": project_id,
         "title": title,
-        "resolution": [640, 368],
-        "fps": 16,
+        "resolution": resolution,
+        "fps": ssot.DEFAULT_FPS,
         "voice": DEFAULT_VOICE,
         "speech_rate": 2,
-        "subtitle_font": DEFAULT_FONT,
+        "subtitle_font": resolve_default_font(),
         "shots": shots,
     }
 
@@ -1220,6 +1538,8 @@ def _validate_project(project_python: Path, project_json: Path) -> None:
         "-B",
         str(VIDEO_FACTORY),
         "validate",
+        "--root",
+        str(ROOT),
         "--project",
         str(project_json),
     ]
@@ -1254,6 +1574,9 @@ def _validate_project(project_python: Path, project_json: Path) -> None:
 
 
 def _create(args: argparse.Namespace) -> int:
+    if hasattr(args, "root") and args.root:
+        setup_paths(args.root)
+
     # Validate all inputs before creating anything.
     title = args.name.strip()
     if not title:
@@ -1275,6 +1598,37 @@ def _create(args: argparse.Namespace) -> int:
     else:
         project_id = "film_" + _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
 
+    res = list(ssot.DEFAULT_RESOLUTION)
+    if hasattr(args, "resolution") and args.resolution is not None:
+        raw_res = str(args.resolution).strip()
+        match = re.fullmatch(r"(\d+)\s*[xX×]\s*(\d+)", raw_res)
+        if not match:
+            raise CreateError(
+                f"invalid --resolution {args.resolution!r}: expected WxH positive integers (e.g. 832x480)"
+            )
+        w, h = int(match.group(1)), int(match.group(2))
+        if w <= 0 or h <= 0 or (w % 16) or (h % 16):
+            raise CreateError(
+                f"invalid --resolution {args.resolution!r}: width/height must be positive multiples of 16"
+            )
+        res = [w, h]
+
+    steps = getattr(args, "steps", ssot.DEFAULT_STEPS)
+    if isinstance(steps, bool) or not isinstance(steps, int) or not 1 <= steps <= 60:
+        raise CreateError(f"invalid --steps {steps!r}: must be integer 1..60")
+
+    num_frames = getattr(args, "num_frames", ssot.DEFAULT_NUM_FRAMES)
+    if (
+        isinstance(num_frames, bool)
+        or not isinstance(num_frames, int)
+        or num_frames < ssot.MIN_NUM_FRAMES
+        or num_frames > ssot.HARD_MAX_FRAMES
+        or num_frames % 4 != 1
+    ):
+        raise CreateError(
+            f"invalid --num-frames {num_frames!r}: must be 4n+1 in {ssot.MIN_NUM_FRAMES}..{ssot.HARD_MAX_FRAMES}"
+        )
+
     projects_dir = _checked_fixed_dir(PROJECTS, "projects directory")
     temp_dir = _checked_fixed_dir(TEMP, "temp directory")
     target = projects_dir / project_id
@@ -1286,8 +1640,11 @@ def _create(args: argparse.Namespace) -> int:
         )
 
     raw, text = _read_source(args)
-    units = _select_segments(_split_units(text), args.max_shots)
-    project = _build_project(project_id, title, units)
+    story_text = _prepare_story_for_shots(text)
+    if not _meaningful(story_text):
+        raise CreateError("script text contains no usable sentence or clause after removing Markdown headings/markup")
+    units = _select_segments(_split_units(story_text), args.max_shots)
+    project = _build_project(project_id, title, units, resolution=res, steps=steps, num_frames=num_frames)
 
     staging = temp_dir / (
         f"new_project_{project_id}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
@@ -1302,7 +1659,7 @@ def _create(args: argparse.Namespace) -> int:
     try:
         _write_new(staging / "script.md", raw)
         project_bytes = (
-            json.dumps(project, ensure_ascii=False, indent=2) + "\n"
+            json.dumps(project, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         ).encode("utf-8")
         _write_new(staging / "project.json", project_bytes)
         _validate_project(_project_python(), staging / "project.json")
@@ -1349,10 +1706,16 @@ def _create(args: argparse.Namespace) -> int:
         print(f"frames={frames} min_video_seconds={frames / fps:.4f}")
         print(
             "estimated_gpu_seconds_range="
-            f"{frames * 2.4:.0f}-{frames * 2.8:.0f}"
+            f"{frames * 6.0:.0f}-{frames * 7.9:.0f}"
         )
+        sub_len = len(str(shot["subtitle"]).strip())
+        if sub_len > MAX_SHOT_CHARS or frames > ssot.SOFT_MAX_FRAMES:
+            print(
+                f"shot_length_warning={shot['id']} has {sub_len} chars (>{MAX_SHOT_CHARS}) / {frames} frames (soft limit {ssot.SOFT_MAX_FRAMES}); "
+                "long SAPI narration (>81 frames / ~5s) may risk Wan2.1 1.3B texture degradation"
+            )
     print(
-        "estimated_gpu_note=historical 2.4-2.8 s/frame; actual varies; "
+        "estimated_gpu_note=measured 6.0-7.9 s/frame at 832x480/30steps; actual varies; "
         "TTS narration may extend the effective frame count"
     )
     print(
@@ -1360,11 +1723,11 @@ def _create(args: argparse.Namespace) -> int:
         "continuity; no LLM, no translation"
     )
     python_exe = _project_python()
-    print(f"next_validate={python_exe} {VIDEO_FACTORY} validate --project {target / 'project.json'}")
+    print(f'next_validate="{python_exe}" "{VIDEO_FACTORY}" validate --root "{ROOT}" --project "{target / "project.json"}"')
     print(
-        f"next_run={python_exe} {VIDEO_FACTORY} run --project {target / 'project.json'} "
-        f"--out-dir {ROOT / 'output' / (project_id + '_out')} "
-        f"--temp-dir {ROOT / 'temp' / (project_id + '_tmp')} --timeout 1800"
+        f'next_run="{python_exe}" "{VIDEO_FACTORY}" run --root "{ROOT}" --project "{target / "project.json"}" '
+        f'--out-dir "{ROOT / "output" / (project_id + "_out")}" '
+        f'--temp-dir "{ROOT / "temp" / (project_id + "_tmp")}" --timeout {ssot.DEFAULT_TIMEOUT}'
     )
     print("validate_exit=0")
     print(
@@ -1396,10 +1759,30 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MAX_SHOTS,
         help=f"maximum shot count ({MIN_SHOTS}-{MAX_SHOTS}, default {DEFAULT_MAX_SHOTS})",
     )
+    parser.add_argument("--root", default=None, help="Root directory of ai-video-factory (overrides AI_VIDEO_FACTORY_ROOT)")
+    parser.add_argument(
+        "--resolution",
+        default=f"{ssot.DEFAULT_RESOLUTION[0]}x{ssot.DEFAULT_RESOLUTION[1]}",
+        help=f"Video resolution WxH (default {ssot.DEFAULT_RESOLUTION[0]}x{ssot.DEFAULT_RESOLUTION[1]}, optional 640x368)",
+    )
+    parser.add_argument("--steps", type=int, default=ssot.DEFAULT_STEPS, help=f"Sampling steps (default {ssot.DEFAULT_STEPS})")
+    parser.add_argument("--num-frames", type=int, default=ssot.DEFAULT_NUM_FRAMES, help=f"Base frames per shot (default {ssot.DEFAULT_NUM_FRAMES}, hard max {ssot.HARD_MAX_FRAMES})")
     return parser
 
 
+def _configure_utf8_stdio() -> None:
+    """在未设置 PYTHONUTF8=1 的 Windows 管道模式下强制标准流使用 UTF-8。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _configure_utf8_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
