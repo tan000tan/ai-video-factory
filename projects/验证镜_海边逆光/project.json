@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "project_id": "recall_verify",
+  "title": "把回忆拼好给你-验证镜(海边逆光)",
+  "resolution": [832, 480],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A young woman with long black hair in an oversized gray hoodie and a young man in a dark jacket, both seen from behind, stand still side by side on a seaside breakwater facing the ocean at golden sunset, full shot, static camera, photorealistic live-action film, cinematic film still, warm golden evening sunlight, realistic skin and fabric texture",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, extra fingers, deformed hands, flickering, watermark, text, cartoon, anime, illustration, painting, 3d render",
+      "narration": "直到遇见你我以为就光明起来",
+      "subtitle": "直到遇见你我以为就光明起来",
+      "num_frames": 65,
+      "steps": 30,
+      "cfg": 6.0,
+      "seed": 20261028,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

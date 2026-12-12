@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "project_id": "verify_longshot_after",
+  "title": "长镜自动拆分对照验证",
+  "resolution": [
+    832,
+    480
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A lone traveler carrying a weathered canvas backpack at dusk, wide establishing shot, warm golden dusk light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "黄昏时分，年轻旅人背着帆布包，",
+      "subtitle": "黄昏时分，年轻旅人背着帆布包，",
+      "num_frames": 33,
+      "steps": 30,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    },
+    {
+      "id": "shot02",
+      "prompt": "A lone traveler carrying a weathered canvas backpack moves forward along an embankment by the seaside at dusk, wide shot, warm golden dusk light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "独自沿着海边堤岸慢慢前行。\n\n",
+      "subtitle": "独自沿着海边堤岸慢慢前行。",
+      "num_frames": 33,
+      "steps": 30,
+      "cfg": 6.0,
+      "seed": 12346,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

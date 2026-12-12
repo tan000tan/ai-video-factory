@@ -1,0 +1,24 @@
+# AI视频工厂 本地模型权重与工具源归档清单
+# 归档时间: 2026-12-12
+# 说明: 本地清理 models/ 与 tools/ 前留档，用于未来需要时按表重新下载。
+
+## 1. models/ 视频生成模型权重 (共 3 个文件, 合计 9,828,025,775 字节 / 约 9.15 GiB)
+# 格式: <相对路径> | <文件名> | <精确字节大小>
+diffusion_models\wan2.1_t2v_1.3B_fp16.safetensors | wan2.1_t2v_1.3B_fp16.safetensors | 2838303560
+text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors | umt5_xxl_fp8_e4m3fn_scaled.safetensors | 6735906897
+vae\wan_2.1_vae.safetensors | wan_2.1_vae.safetensors | 253815318
+
+## 2. tools/tts_kokoro/models/ 本地语音合成模型 (共 3 个文件, 合计 217,347,867 字节 / 约 207.28 MiB)
+# 格式: <相对路径> | <文件名> | <精确字节大小>
+tools\tts_kokoro\models\config.json | config.json | 3228
+tools\tts_kokoro\models\kokoro-v1.1-zh.fp16.onnx | kokoro-v1.1-zh.fp16.onnx | 163528759
+tools\tts_kokoro\models\voices-v1.1-zh.bin | voices-v1.1-zh.bin | 53815880
+
+## 3. tools/ffmpeg/INSTALL_MANIFEST.json 核心下载源与校验摘要
+- Name: FFmpeg
+- Version: 9.0.2-essentials_build-www.gyan.dev
+- Installed At: 2026-10-20T12:16:00+08:00
+- Source URL: https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+- Archive Bytes: 114768076
+- Archive SHA-256: 60f4679a927f4a50ac1a08da847b64b7fcb448a4d3a2131c8906d1c353a3413f
+- License: GPLv3

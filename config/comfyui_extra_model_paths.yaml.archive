@@ -1,0 +1,10 @@
+# AI Video Factory 共享模型路径
+# 官方示例要求使用具名配置块；这里使用 comfyui 作为块名。
+# 只声明本阶段已创建并确认存在的三个模型目录，不创建或下载任何模型。
+
+comfyui:
+    base_path: D:/Agent工作区/AI视频工厂/models
+    is_default: true
+    diffusion_models: diffusion_models
+    text_encoders: text_encoders
+    vae: vae

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "project_id": "verify_fix_09_10",
+  "title": "木屋海图雨后弯月修复验证",
+  "resolution": [
+    640,
+    368
+  ],
+  "fps": 16,
+  "voice": "Microsoft Huihui Desktop",
+  "speech_rate": 2,
+  "subtitle_font": "C:\\Windows\\Fonts\\msyhbd.ttc",
+  "shots": [
+    {
+      "id": "shot01",
+      "prompt": "A lone traveler pushes open the door in a wooden cabin at dusk, a door, wide establishing shot, warm golden dusk light, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "黄昏旅人推门走进老旧木屋。\n\n",
+      "subtitle": "黄昏旅人推门走进老旧木屋。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12345,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    },
+    {
+      "id": "shot02",
+      "prompt": "A lone traveler in a wooden cabin at night, an old sea chart, wide establishing shot, soft moonlight and deep shadows, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "夜里旅人摊开桌上的旧海图。\n\n",
+      "subtitle": "夜里旅人摊开桌上的旧海图。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12346,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    },
+    {
+      "id": "shot03",
+      "prompt": "The scene at night after the rain, a bright crescent moon, wide establishing shot, soft moonlight and deep shadows, cinematic, realistic, detailed, 16:9",
+      "negative_prompt": "blurry, low quality, distorted, extra limbs, flickering, watermark, text",
+      "narration": "雨后夜空露出洁白弯月。",
+      "subtitle": "雨后夜空露出洁白弯月。",
+      "num_frames": 33,
+      "steps": 20,
+      "cfg": 6.0,
+      "seed": 12347,
+      "sampler": "uni_pc",
+      "scheduler": "simple",
+      "shift": 8.0,
+      "tail_padding": 0.25
+    }
+  ]
+}

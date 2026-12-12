@@ -19,7 +19,10 @@ __pycache__/
 config/settings.json
 config/settings.local.json
 backups/
-projects/
+backups_local/
+projects/*
+!projects/*/
+projects/*/*
 .vscode/
 .idea/
 Thumbs.db
