@@ -1,4 +1,4 @@
-# Agensi AI 视频工厂 V0.1（ai-video-factory）
+# ai-video-factory — 本地 AI 视频流水线
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
 ![Model](https://img.shields.io/badge/Model-Wan2.1%20T2V%201.3B-orange)

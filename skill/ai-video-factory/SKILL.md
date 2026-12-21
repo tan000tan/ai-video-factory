@@ -1,8 +1,8 @@
 ---
 name: ai-video-factory
-description: 驱动本地 ai-video-factory 引擎制作 AI 视频的 Agensi Agent 技能。支持规则分镜、环境就绪检查、异步长任务监控与断点恢复（Level 2 社区测试版）。
+description: 驱动本地 ai-video-factory 引擎制作 AI 视频的 Agent 技能。支持规则分镜、环境就绪检查、异步长任务监控与断点恢复（Level 2 社区测试版）。
 version: 0.1.0
-author: Agensi Ecosystem Contributors (Upstream MIT by tan000tan)
+author: tan000tan
 license: MIT
 ---
 

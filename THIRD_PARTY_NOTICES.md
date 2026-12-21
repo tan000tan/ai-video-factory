@@ -1,6 +1,6 @@
 # 第三方组件许可证与合规声明（Third-Party Notices）
 
-本项目（**Agensi AI 视频工厂 V0.1**）自身源码与纯文本 Skill 规格文件采用 **MIT License**（详见根目录 [LICENSE](LICENSE)）。
+本项目（**ai-video-factory V0.1**）自身源码与纯文本 Skill 规格文件采用 **MIT License**（详见根目录 [LICENSE](LICENSE)）。
 
 根据 **双轨分离分发原则（`OD-R2-02 = A`）**，本源码仓与纯 Markdown Skill 发行包**不捆绑、不再分发**任何第三方二进制可执行文件、嵌入式 Python 环境、GPL/LGPL 动态库、商业字体或模型权重。用户在本地自行部署运行时，各外部依赖组件均各自遵循其原始许可证：
 
